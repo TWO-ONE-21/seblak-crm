@@ -5,6 +5,15 @@ $roleLabel = match ($role) {
     'admin' => 'Admin',
     default => 'Member',
 };
+
+$cartSummary = ['items' => [], 'count' => 0, 'subtotal' => 0];
+if ($role === 'customer') {
+    if (! function_exists('cart_summary')) {
+        helper('crm');
+    }
+    $cartSummary = cart_summary();
+}
+$cartCountText = $cartSummary['count'] > 99 ? '99+' : (string) $cartSummary['count'];
 ?>
 <header class="crm-navbar">
     <div class="crm-nav-left">
@@ -15,6 +24,93 @@ $roleLabel = match ($role) {
     </div>
 
     <div class="crm-nav-right">
+        <?php if ($role === 'customer'): ?>
+            <div class="nav-cart-wrap"
+                 id="nav-cart-wrap"
+                 data-cart-add-url="<?= site_url('user/keranjang/tambah') ?>"
+                 data-cart-update-url="<?= site_url('user/keranjang/update') ?>"
+                 data-cart-remove-url="<?= site_url('user/keranjang/hapus') ?>"
+                 data-cart-clear-url="<?= site_url('user/keranjang/kosongkan') ?>"
+                 data-checkout-url="<?= site_url('user/checkout') ?>"
+                 data-catalog-url="<?= site_url('user/katalog') ?>">
+                <button type="button"
+                        class="nav-cart-btn"
+                        id="nav-cart-btn"
+                        aria-expanded="false"
+                        aria-controls="nav-cart-popover"
+                        aria-label="Buka keranjang belanja"
+                        title="Keranjang Belanja">
+                    <span class="nav-cart-icon-box">
+                        <i class="mdi mdi-cart-outline" aria-hidden="true"></i>
+                        <span class="nav-cart-badge<?= $cartSummary['count'] > 0 ? '' : ' is-hidden' ?>" id="nav-cart-badge"><?= esc($cartCountText) ?></span>
+                    </span>
+                    <span class="nav-cart-label">Keranjang</span>
+                </button>
+
+                <div class="nav-cart-popover" id="nav-cart-popover" role="region" aria-label="Keranjang Belanja" hidden>
+                    <div class="nav-cart-head">
+                        <div class="nav-cart-head-title">
+                            <i class="mdi mdi-cart-outline" aria-hidden="true"></i>
+                            <span>Keranjang Saya</span>
+                            <span class="nav-cart-head-count">(<span id="nav-cart-head-count"><?= (int) $cartSummary['count'] ?></span>)</span>
+                        </div>
+                        <button type="button"
+                                class="nav-cart-clear-btn<?= empty($cartSummary['items']) ? ' is-hidden' : '' ?>"
+                                id="nav-cart-clear-btn">
+                            Kosongkan
+                        </button>
+                    </div>
+
+                    <div class="nav-cart-body" id="nav-cart-body">
+                        <?php if (empty($cartSummary['items'])): ?>
+                            <div class="nav-cart-empty">
+                                <i class="mdi mdi-cart-off" aria-hidden="true"></i>
+                                <p>Keranjang belanjamu masih kosong.</p>
+                                <a href="<?= site_url('user/katalog') ?>" class="btn-crm btn-crm-primary btn-crm-sm">Belanja Sekarang</a>
+                            </div>
+                        <?php else: ?>
+                            <div class="nav-cart-list">
+                                <?php foreach ($cartSummary['items'] as $cItem): ?>
+                                    <div class="nav-cart-item" data-cart-key="<?= esc($cItem['key']) ?>">
+                                        <img src="<?= esc($cItem['image_url']) ?>" alt="<?= esc($cItem['name']) ?>" class="nav-cart-thumb">
+                                        <div class="nav-cart-item-info">
+                                            <div class="nav-cart-item-name"><?= esc($cItem['name']) ?></div>
+                                            <?php if ($cItem['notes'] !== ''): ?>
+                                                <div class="nav-cart-item-notes"><?= esc($cItem['notes']) ?></div>
+                                            <?php endif; ?>
+                                            <div class="nav-cart-item-meta">
+                                                <span class="nav-cart-item-price"><?= rupiah($cItem['line_subtotal']) ?></span>
+                                                <div class="nav-cart-stepper">
+                                                    <button type="button" class="nav-cart-step-btn" data-cart-action="dec" data-key="<?= esc($cItem['key']) ?>" data-qty="<?= (int) $cItem['qty'] ?>" aria-label="Kurangi jumlah <?= esc($cItem['name']) ?>">&minus;</button>
+                                                    <span class="nav-cart-step-qty"><?= (int) $cItem['qty'] ?></span>
+                                                    <button type="button" class="nav-cart-step-btn" data-cart-action="inc" data-key="<?= esc($cItem['key']) ?>" data-qty="<?= (int) $cItem['qty'] ?>" aria-label="Tambah jumlah <?= esc($cItem['name']) ?>">+</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button type="button" class="nav-cart-remove-btn" data-cart-action="remove" data-key="<?= esc($cItem['key']) ?>" aria-label="Hapus <?= esc($cItem['name']) ?>" title="Hapus item">
+                                            <i class="mdi mdi-trash-can-outline" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="nav-cart-foot<?= empty($cartSummary['items']) ? ' is-hidden' : '' ?>" id="nav-cart-foot">
+                        <div class="nav-cart-subtotal-row">
+                            <span>Subtotal</span>
+                            <strong id="nav-cart-subtotal"><?= rupiah($cartSummary['subtotal']) ?></strong>
+                        </div>
+                        <a href="<?= site_url('user/checkout') ?>" class="btn-crm btn-crm-primary nav-cart-checkout-btn">
+                            <span>Checkout Sekarang</span>
+                            <span>(<span id="nav-cart-cta-count"><?= (int) $cartSummary['count'] ?></span>)</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="cart-toast" id="crm-cart-toast" role="status" aria-live="polite" hidden></div>
+        <?php endif; ?>
+
         <button type="button" class="btn-crm btn-crm-outline btn-crm-sm" id="theme-toggle-btn" aria-label="Switch color theme">
             <i class="mdi mdi-weather-night" aria-hidden="true"></i>
             <span class="theme-label">Dark</span>

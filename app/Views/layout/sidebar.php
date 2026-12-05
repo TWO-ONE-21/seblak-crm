@@ -1,10 +1,10 @@
 <?php
 $role = (string) (session('user_role') ?? 'customer');
 $uri  = trim(uri_string(), '/');
-$cartCount = 0;
-foreach (session('cart') ?? [] as $cItem) {
-    $cartCount += (int) ($cItem['qty'] ?? 0);
+if (! function_exists('cart_summary')) {
+    helper('crm');
 }
+$cartCount = $role === 'customer' ? cart_summary()['count'] : 0;
 
 $isActive = static function (string $prefix) use ($uri): string {
     return str_starts_with($uri, $prefix) ? 'active' : '';
@@ -52,9 +52,7 @@ $isActive = static function (string $prefix) use ($uri): string {
                 <a class="crm-nav-link <?= $isActive('user/checkout') ?>" href="<?= site_url('user/checkout') ?>">
                     <i class="mdi mdi-cart-outline"></i>
                     <span>Keranjang &amp; Checkout</span>
-                    <?php if ($cartCount > 0): ?>
-                        <span class="crm-badge warning" style="margin-left:auto;"><?= $cartCount ?></span>
-                    <?php endif; ?>
+                    <span class="crm-badge warning<?= $cartCount > 0 ? '' : ' is-hidden' ?>" id="sidebar-cart-badge" style="margin-left:auto;"><?= $cartCount > 99 ? '99+' : $cartCount ?></span>
                 </a>
             </li>
             <li><a class="crm-nav-link <?= $isActive('user/pesanan') ?>" href="<?= site_url('user/pesanan') ?>"><i class="mdi mdi-package-variant-closed"></i> <span>Pesanan Saya</span></a></li>

@@ -98,25 +98,41 @@
         </form>
     </section>
 
-    <aside class="crm-card">
-        <h2 class="crm-card-title" style="margin-bottom:0.85rem;">Ringkasan Pesanan</h2>
-        <?php foreach ($cart as $item): ?>
-            <div style="display:flex; justify-content:space-between; margin-bottom:0.55rem; font-size:0.86rem;">
-                <div>
-                    <strong><?= (int) $item['qty'] ?>x <?= esc($item['name']) ?></strong>
-                    <?php if (! empty($item['notes'])): ?>
-                        <small style="display:block; color:var(--text-muted);"><?= esc($item['notes']) ?></small>
-                    <?php endif; ?>
+    <aside class="crm-card" id="checkout-summary-card">
+        <div class="crm-card-header" style="margin-bottom:0.85rem;">
+            <h2 class="crm-card-title">Ringkasan Pesanan</h2>
+            <a href="<?= site_url('user/katalog') ?>" class="btn-crm btn-crm-outline btn-crm-sm"><i class="mdi mdi-plus"></i> Tambah Menu</a>
+        </div>
+        <div id="checkout-summary-items" class="checkout-summary-list">
+            <?php foreach ($cart as $item): $imgUrl = base_url(($item['image_path'] ?? '') ?: 'assets/images/docs/outlet-spanduk.jpg'); ?>
+                <div class="checkout-summary-item" data-cart-key="<?= esc($item['key']) ?>">
+                    <img src="<?= esc($imgUrl) ?>" alt="<?= esc($item['name']) ?>" class="nav-cart-thumb">
+                    <div class="nav-cart-item-info">
+                        <div class="nav-cart-item-name"><?= esc($item['name']) ?></div>
+                        <?php if (! empty($item['notes'])): ?>
+                            <div class="nav-cart-item-notes"><?= esc($item['notes']) ?></div>
+                        <?php endif; ?>
+                        <div class="nav-cart-item-meta">
+                            <span class="nav-cart-item-price"><?= rupiah($item['price'] * $item['qty']) ?></span>
+                            <div class="nav-cart-stepper">
+                                <button type="button" class="nav-cart-step-btn" data-cart-action="dec" data-key="<?= esc($item['key']) ?>" data-qty="<?= (int) $item['qty'] ?>" aria-label="Kurangi jumlah <?= esc($item['name']) ?>">&minus;</button>
+                                <span class="nav-cart-step-qty"><?= (int) $item['qty'] ?></span>
+                                <button type="button" class="nav-cart-step-btn" data-cart-action="inc" data-key="<?= esc($item['key']) ?>" data-qty="<?= (int) $item['qty'] ?>" aria-label="Tambah jumlah <?= esc($item['name']) ?>">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="nav-cart-remove-btn" data-cart-action="remove" data-key="<?= esc($item['key']) ?>" aria-label="Hapus <?= esc($item['name']) ?>" title="Hapus item">
+                        <i class="mdi mdi-trash-can-outline" aria-hidden="true"></i>
+                    </button>
                 </div>
-                <strong><?= rupiah($item['price'] * $item['qty']) ?></strong>
-            </div>
-        <?php endforeach; ?>
+            <?php endforeach; ?>
+        </div>
 
         <hr style="border:none; border-top:1px solid var(--border-color); margin:0.9rem 0;">
 
         <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
             <span>Subtotal Menu</span>
-            <strong><?= rupiah($subtotal) ?></strong>
+            <strong id="checkout-subtotal-text"><?= rupiah($subtotal) ?></strong>
         </div>
         <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
             <span>Diskon Promo</span>
@@ -214,5 +230,28 @@ function checkPromo() {
 var btnCek = document.getElementById('btn-cek-promo');
 if (btnCek) btnCek.addEventListener('click', checkPromo);
 updateTotals();
+
+window.addEventListener('cart:updated', function (e) {
+    var detail = e.detail || {};
+    if (!detail.count || detail.count <= 0) {
+        window.location.reload();
+        return;
+    }
+    var listEl = document.getElementById('checkout-summary-items');
+    if (listEl && typeof window.crmBuildCartListHtml === 'function') {
+        listEl.innerHTML = window.crmBuildCartListHtml(detail.cart || [], 'checkout-summary-item');
+    }
+    var subEl = document.getElementById('checkout-subtotal-text');
+    if (subEl && typeof window.crmFormatRupiah === 'function') {
+        subEl.textContent = window.crmFormatRupiah(detail.subtotal || 0);
+    }
+    subtotalVal = parseInt(detail.subtotal || '0', 10);
+    var promoInput = document.getElementById('promo_code');
+    if (promoInput && promoInput.value.trim() !== '') {
+        checkPromo();
+    } else {
+        updateTotals();
+    }
+});
 </script>
 <?= $this->endSection() ?>

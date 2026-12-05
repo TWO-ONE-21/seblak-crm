@@ -46,8 +46,19 @@ class UserController extends BaseController
         $extraNote = trim((string) $this->request->getPost('notes'));
 
         $product = (new ProductModel())->find($productId);
-        if (! $product || (int) $product['is_available'] !== 1 || (int) $product['stock'] < $qty) {
-            return redirect()->back()->with('error', 'Produk tidak tersedia atau stok tidak mencukupi.');
+        if (! $product || (int) $product['is_available'] !== 1) {
+            return $this->respondCartMutation(false, 'Produk tidak tersedia.', null, 404);
+        }
+
+        $cart              = session()->get('cart') ?? [];
+        $currentProductQty = $this->getProductCartQty($cart, $productId);
+        if ($currentProductQty + $qty > (int) $product['stock']) {
+            $remaining = max(0, (int) $product['stock'] - $currentProductQty);
+            $msg       = $remaining > 0
+                ? "Stok {$product['name']} tidak mencukupi (maksimal tambah {$remaining} lagi)."
+                : "Stok {$product['name']} di keranjang sudah mencapai batas ({$product['stock']}).";
+
+            return $this->respondCartMutation(false, $msg, null, 422);
         }
 
         $noteParts = [];
@@ -62,15 +73,10 @@ class UserController extends BaseController
         }
         $finalNote = implode(' | ', $noteParts);
 
-        $cart = session()->get('cart') ?? [];
-        $key  = md5($productId . '|' . $finalNote);
+        $key = md5($productId . '|' . $finalNote);
 
         if (isset($cart[$key])) {
-            $newQty = $cart[$key]['qty'] + $qty;
-            if ($newQty > (int) $product['stock']) {
-                return redirect()->back()->with('error', 'Jumlah di keranjang melebihi stok tersedia.');
-            }
-            $cart[$key]['qty'] = $newQty;
+            $cart[$key]['qty'] += $qty;
         } else {
             $cart[$key] = [
                 'key'        => $key,
@@ -84,7 +90,7 @@ class UserController extends BaseController
         }
 
         session()->set('cart', $cart);
-        return redirect()->back()->with('success', $product['name'] . ' ditambahkan ke keranjang.');
+        return $this->respondCartMutation(true, $product['name'] . ' ditambahkan ke keranjang.', $key);
     }
 
     public function updateCart()
@@ -94,20 +100,36 @@ class UserController extends BaseController
         $cart = session()->get('cart') ?? [];
 
         if (! isset($cart[$key])) {
-            return redirect()->back();
+            return $this->respondCartMutation(false, 'Item tidak ditemukan di keranjang.', null, 404);
         }
 
         if ($qty <= 0) {
+            $removedName = $cart[$key]['name'] ?? 'Item';
             unset($cart[$key]);
-        } else {
-            $product = (new ProductModel())->find($cart[$key]['product_id']);
-            if ($product && $qty <= (int) $product['stock']) {
-                $cart[$key]['qty'] = $qty;
-            }
+            session()->set('cart', $cart);
+            return $this->respondCartMutation(true, $removedName . ' dihapus dari keranjang.');
         }
 
+        $productId = (int) $cart[$key]['product_id'];
+        $product   = (new ProductModel())->find($productId);
+        if (! $product || (int) $product['is_available'] !== 1) {
+            return $this->respondCartMutation(false, 'Produk tidak tersedia.', null, 422);
+        }
+
+        $otherQty = $this->getProductCartQty($cart, $productId, $key);
+        if ($otherQty + $qty > (int) $product['stock']) {
+            $maxForLine = max(0, (int) $product['stock'] - $otherQty);
+            return $this->respondCartMutation(
+                false,
+                "Stok {$product['name']} tidak mencukupi (maksimal {$maxForLine}).",
+                $key,
+                422
+            );
+        }
+
+        $cart[$key]['qty'] = $qty;
         session()->set('cart', $cart);
-        return redirect()->back()->with('success', 'Keranjang diperbarui.');
+        return $this->respondCartMutation(true, 'Keranjang diperbarui.', $key);
     }
 
     public function removeCart()
@@ -117,13 +139,54 @@ class UserController extends BaseController
         unset($cart[$key]);
         session()->set('cart', $cart);
 
-        return redirect()->back()->with('success', 'Item dihapus dari keranjang.');
+        return $this->respondCartMutation(true, 'Item dihapus dari keranjang.');
     }
 
     public function clearCart()
     {
         session()->remove('cart');
-        return redirect()->to(site_url('user/katalog'))->with('success', 'Keranjang dikosongkan.');
+        return $this->respondCartMutation(true, 'Keranjang dikosongkan.', null, 200, site_url('user/katalog'));
+    }
+
+    private function getProductCartQty(array $cart, int $productId, ?string $excludeKey = null): int
+    {
+        $total = 0;
+        foreach ($cart as $k => $item) {
+            if ($excludeKey !== null && (string) $k === $excludeKey) {
+                continue;
+            }
+            if ((int) ($item['product_id'] ?? 0) === $productId) {
+                $total += max(0, (int) ($item['qty'] ?? 0));
+            }
+        }
+        return $total;
+    }
+
+    private function respondCartMutation(
+        bool $ok,
+        string $message,
+        ?string $addedKey = null,
+        int $statusCode = 200,
+        ?string $redirectUrl = null
+    ) {
+        $wantsJson = $this->request->isAJAX()
+            || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+
+        if ($wantsJson) {
+            $summary = cart_summary();
+            return $this->response->setStatusCode($statusCode)->setJSON([
+                'ok'        => $ok,
+                'message'   => $message,
+                'cart'      => $summary['items'],
+                'count'     => $summary['count'],
+                'subtotal'  => $summary['subtotal'],
+                'added_key' => $addedKey,
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        $target = $redirectUrl ? redirect()->to($redirectUrl) : redirect()->back();
+        return $target->with($ok ? 'success' : 'error', $message);
     }
 
     public function checkout()
@@ -131,11 +194,8 @@ class UserController extends BaseController
         $cart     = session()->get('cart') ?? [];
         $userId   = (int) session('user_id');
         $rfm      = (new RfmAnalyticsModel())->getCustomerRfmByUserId($userId);
-        $subtotal = 0;
-
-        foreach ($cart as $item) {
-            $subtotal += $item['price'] * $item['qty'];
-        }
+        $summary  = cart_summary($cart);
+        $subtotal = $summary['subtotal'];
 
         return view('user/checkout', [
             'title'          => 'Keranjang & Checkout - Seblak Nyemil Nyempil',

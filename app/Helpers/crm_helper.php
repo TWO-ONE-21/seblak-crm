@@ -64,3 +64,46 @@ if (! function_exists('payment_method_label')) {
         };
     }
 }
+
+if (! function_exists('cart_summary')) {
+    /**
+     * Ringkas isi keranjang session menjadi item terformat, total qty, dan subtotal.
+     *
+     * @return array{items: list<array<string, mixed>>, count: int, subtotal: int}
+     */
+    function cart_summary(?array $cart = null): array
+    {
+        $cart ??= (session('cart') ?? []);
+        $items    = [];
+        $count    = 0;
+        $subtotal = 0;
+
+        foreach ($cart as $key => $item) {
+            $qty   = max(0, (int) ($item['qty'] ?? 0));
+            $price = max(0, (int) ($item['price'] ?? 0));
+            if ($qty <= 0) {
+                continue;
+            }
+            $lineSubtotal = $price * $qty;
+            $count       += $qty;
+            $subtotal    += $lineSubtotal;
+            $items[]      = [
+                'key'           => (string) ($item['key'] ?? $key),
+                'product_id'    => (int) ($item['product_id'] ?? 0),
+                'name'          => (string) ($item['name'] ?? ''),
+                'price'         => $price,
+                'image_path'    => (string) ($item['image_path'] ?? ''),
+                'image_url'     => base_url(($item['image_path'] ?? '') ?: 'assets/images/docs/outlet-spanduk.jpg'),
+                'qty'           => $qty,
+                'notes'         => (string) ($item['notes'] ?? ''),
+                'line_subtotal' => $lineSubtotal,
+            ];
+        }
+
+        return [
+            'items'    => $items,
+            'count'    => $count,
+            'subtotal' => $subtotal,
+        ];
+    }
+}
