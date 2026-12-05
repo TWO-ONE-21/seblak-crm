@@ -235,6 +235,10 @@
     if (!cartPopover || !cartBtn) return;
     cartPopover.hidden = !open;
     cartBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && cartToast) {
+      clearTimeout(toastTimer);
+      cartToast.hidden = true;
+    }
   }
 
   function syncCsrf(newHash) {
@@ -354,8 +358,10 @@
   }
 
   function postCartRequest(url, bodyParams) {
-    var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
-    var csrfHeader = (document.querySelector('meta[name="csrf-header"]') || {}).content || 'X-CSRF-TOKEN';
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfHeaderMeta = document.querySelector('meta[name="csrf-header"]');
+    var csrfToken = csrfMeta ? (csrfMeta.getAttribute('content') || '') : '';
+    var csrfHeader = csrfHeaderMeta ? (csrfHeaderMeta.getAttribute('content') || 'X-CSRF-TOKEN') : 'X-CSRF-TOKEN';
     var headers = {
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest'

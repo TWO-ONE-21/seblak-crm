@@ -1,5 +1,8 @@
 <?php
 $role = (string) (session('user_role') ?? 'customer');
+if (! function_exists('asset_url')) {
+    helper('crm');
+}
 ?>
 <!DOCTYPE html>
 <html lang="id" data-role="<?= esc($role) ?>">
@@ -20,7 +23,7 @@ $role = (string) (session('user_role') ?? 'customer');
     <meta name="csrf-header" content="<?= esc(csrf_header()) ?>">
     <title><?= esc($title ?? 'Seblak Nyemil Nyempil CRM') ?></title>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/mdi/css/materialdesignicons.min.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/crm-theme.css') ?>">
+    <link rel="stylesheet" href="<?= asset_url('assets/css/crm-theme.css') ?>">
 </head>
 <body>
     <div class="crm-shell">
@@ -63,7 +66,7 @@ $role = (string) (session('user_role') ?? 'customer');
     </dialog>
 
     <script src="<?= base_url('assets/vendor/chart.umd.js') ?>"></script>
-    <script src="<?= base_url('assets/js/crm-theme.js') ?>"></script>
+    <script src="<?= asset_url('assets/js/crm-theme.js') ?>"></script>
     <?= $this->renderSection('scripts') ?>
 </body>
 </html>

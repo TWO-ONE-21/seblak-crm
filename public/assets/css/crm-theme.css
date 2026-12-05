@@ -618,7 +618,18 @@ dialog.crm-lightbox::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.product-foot > strong,
+.product-foot .btn-crm {
+  white-space: nowrap;
+}
+
+.product-foot .btn-crm-sm {
+  padding: 0.34rem 0.6rem;
+  font-size: 0.77rem;
 }
 
 .crm-badge {
@@ -1308,7 +1319,9 @@ dialog.crm-dialog::backdrop {
   .crm-content {
     padding: 1rem;
   }
-  .crm-user-pill .user-name-text {
+  .crm-user-pill .user-name-text,
+  .crm-nav-right .btn-crm .user-name-text,
+  .crm-nav-right .btn-crm .theme-label {
     display: none;
   }
 }

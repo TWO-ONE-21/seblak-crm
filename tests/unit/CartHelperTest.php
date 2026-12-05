@@ -56,4 +56,10 @@ final class CartHelperTest extends CIUnitTestCase
         $this->assertSame(30000, $summary['items'][0]['line_subtotal']);
         $this->assertStringContainsString('assets/images/docs/outlet-spanduk.jpg', $summary['items'][1]['image_url']);
     }
+
+    public function testAssetUrlAppendsVersionQuery(): void
+    {
+        $url = asset_url('assets/css/crm-theme.css');
+        $this->assertMatchesRegularExpression('/assets\/css\/crm-theme\.css\?v=\d+$/', $url);
+    }
 }

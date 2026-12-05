@@ -107,3 +107,16 @@ if (! function_exists('cart_summary')) {
         ];
     }
 }
+
+if (! function_exists('asset_url')) {
+    /**
+     * Kembalikan base_url aset publik beserta query versi filemtime agar browser selalu memuat revisi terbaru.
+     */
+    function asset_url(string $relativePath): string
+    {
+        $clean   = ltrim($relativePath, '/');
+        $full    = rtrim(FCPATH, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $clean;
+        $version = is_file($full) ? (string) filemtime($full) : '1';
+        return base_url($clean . '?v=' . $version);
+    }
+}

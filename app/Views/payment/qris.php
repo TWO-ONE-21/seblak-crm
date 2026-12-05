@@ -1,3 +1,8 @@
+<?php
+if (! function_exists('asset_url')) {
+    helper('crm');
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -15,7 +20,7 @@
     </script>
     <title><?= esc($title ?? 'Pembayaran QRIS') ?></title>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/mdi/css/materialdesignicons.min.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/crm-theme.css') ?>">
+    <link rel="stylesheet" href="<?= asset_url('assets/css/crm-theme.css') ?>">
 </head>
 <body style="min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:1.25rem;">
     <main style="width:100%; max-width:460px;">
