@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\AccountService;
+use App\Models\UserModel;
+
+class AuthController extends BaseController
+{
+    public function index()
+    {
+        if (session()->get('is_logged_in')) {
+            return redirect()->to(role_home_url(session()->get('user_role')));
+        }
+        return redirect()->to(site_url('login'));
+    }
+
+    public function login()
+    {
+        if (session()->get('is_logged_in')) {
+            return redirect()->to(role_home_url(session()->get('user_role')));
+        }
+
+        return view('auth/login', [
+            'title' => 'Login Sistem - Seblak Nyemil Nyempil',
+        ]);
+    }
+
+    public function attemptLogin()
+    {
+        $identity = trim((string) $this->request->getPost('username'));
+        $password = (string) $this->request->getPost('password');
+
+        if ($identity === '' || $password === '') {
+            return redirect()->back()->withInput()->with('error', 'Username dan password wajib diisi.');
+        }
+
+        $userModel = new UserModel();
+        $user      = $userModel->findByLogin($identity);
+
+        if (! $user || ! password_verify($password, $user['password_hash'])) {
+            return redirect()->back()->withInput()->with('error', 'Username atau password salah.');
+        }
+
+        session()->regenerate(true);
+        session()->set([
+            'is_logged_in'  => true,
+            'user_id'       => (int) $user['id'],
+            'user_username' => $user['username'],
+            'user_name'     => $user['name'],
+            'user_email'    => $user['email'],
+            'user_role'     => $user['role'],
+        ]);
+
+        return redirect()->to(role_home_url($user['role']));
+    }
+
+    public function register()
+    {
+        if (session()->get('is_logged_in')) {
+            return redirect()->to(role_home_url(session()->get('user_role')));
+        }
+
+        return view('auth/register', [
+            'title' => 'Daftar Member - Seblak Nyemil Nyempil',
+        ]);
+    }
+
+    public function attemptRegister()
+    {
+        $res = (new AccountService())->saveAccount($this->request, null, true, true, true);
+        if (! $res['ok']) {
+            return redirect()->back()->withInput()->with('errors', $res['errors']);
+        }
+
+        return redirect()->to(site_url('login'))
+            ->with('success', 'Registrasi member berhasil! Silakan login dengan akun Anda.');
+    }
+
+    public function account()
+    {
+        if (session('user_role') === 'customer') {
+            return redirect()->to(site_url('user/profil'));
+        }
+
+        $user = (new UserModel())->find((int) session('user_id'));
+        if (! $user) {
+            return redirect()->to(site_url('logout'));
+        }
+
+        return view('auth/account', [
+            'title'     => 'Pengaturan Akun Login',
+            'pageTitle' => 'Pengaturan Akun Login',
+            'user'      => $user,
+        ]);
+    }
+
+    public function saveAccount()
+    {
+        if (session('user_role') === 'customer') {
+            return redirect()->to(site_url('user/profil'));
+        }
+
+        $userId = (int) session('user_id');
+        $res    = (new AccountService())->saveAccount($this->request, $userId);
+        if (! $res['ok']) {
+            return redirect()->to(site_url('akun'))->withInput()->with('error', implode(' ', $res['errors']));
+        }
+
+        return redirect()->to(site_url('akun'))
+            ->with('success', 'Data akun login (username/email) berhasil diperbarui.');
+    }
+
+    public function logout()
+    {
+        session()->remove(['is_logged_in', 'user_id', 'user_username', 'user_name', 'user_email', 'user_role', 'cart']);
+        session()->regenerate(true);
+
+        return redirect()->to(site_url('login'))->with('success', 'Anda berhasil logout');
+    }
+}

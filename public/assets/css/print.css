@@ -1,0 +1,158 @@
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 1.5rem;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #111827;
+  background: #f3f4f6;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.print-sheet {
+  max-width: 860px;
+  margin: 0 auto;
+  background: #ffffff;
+  padding: 2rem 2.25rem;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.print-sheet.receipt {
+  max-width: 520px;
+  padding: 1.5rem;
+}
+
+.print-toolbar {
+  max-width: 860px;
+  margin: 0 auto 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.print-toolbar.receipt {
+  max-width: 520px;
+}
+
+.print-btn {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #111827;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.print-btn.primary {
+  background: #5865b5;
+  color: #ffffff;
+  border-color: #5865b5;
+}
+
+.letterhead {
+  border-bottom: 2px solid #111827;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1.2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.letterhead h1 {
+  margin: 0 0 0.2rem;
+  font-size: 18px;
+  text-transform: uppercase;
+}
+
+.letterhead p {
+  margin: 0;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.summary-boxes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.65rem;
+  margin-bottom: 1.2rem;
+}
+
+.summary-box {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.65rem 0.75rem;
+}
+
+.summary-box small {
+  display: block;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.summary-box strong {
+  font-size: 14px;
+}
+
+table.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.25rem;
+}
+
+table.report-table th,
+table.report-table td {
+  border: 1px solid #d1d5db;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  font-size: 12px;
+}
+
+table.report-table th {
+  background: #f3f4f6;
+  font-weight: 700;
+}
+
+.text-right { text-align: right !important; }
+
+.signature-area {
+  margin-top: 2rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.signature-box {
+  width: 230px;
+  text-align: center;
+}
+
+.signature-space {
+  height: 64px;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    padding: 0;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    box-shadow: none;
+    padding: 0;
+    max-width: none;
+  }
+}
