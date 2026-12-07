@@ -90,6 +90,12 @@
   if (menuBtn) {
     menuBtn.addEventListener('click', function () {
       document.body.classList.toggle('sidebar-open');
+      if (document.body.classList.contains('sidebar-open')) {
+        var pop = document.getElementById('nav-cart-popover');
+        var cBtn = document.getElementById('nav-cart-btn');
+        if (pop) pop.hidden = true;
+        if (cBtn) cBtn.setAttribute('aria-expanded', 'false');
+      }
     });
   }
   if (backdrop) {
@@ -284,9 +290,12 @@
     if (!cartPopover || !cartBtn) return;
     cartPopover.hidden = !open;
     cartBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open && cartToast) {
-      clearTimeout(toastTimer);
-      cartToast.hidden = true;
+    if (open) {
+      document.body.classList.remove('sidebar-open');
+      if (cartToast) {
+        clearTimeout(toastTimer);
+        cartToast.hidden = true;
+      }
     }
   }
 
