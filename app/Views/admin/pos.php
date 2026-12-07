@@ -52,7 +52,7 @@
                         <th>Menu / Topping</th>
                         <th>Harga</th>
                         <th>Stok</th>
-                        <th style="width:100px;">Jumlah</th>
+                        <th style="width:120px;">Jumlah</th>
                         <th>Catatan / Level Pedas</th>
                     </tr>
                 </thead>
@@ -66,7 +66,11 @@
                             <td><?= rupiah($p['price']) ?></td>
                             <td><?= (int) $p['stock'] ?></td>
                             <td>
-                                <input type="number" name="qty[]" class="crm-input pos-qty" min="0" max="<?= (int) $p['stock'] ?>" value="0" data-price="<?= (int) $p['price'] ?>">
+                                <div class="qty-stepper qty-stepper--sm" data-qty-stepper>
+                                    <button type="button" class="qty-step-btn" data-step="-1" aria-label="Kurangi jumlah <?= esc($p['name']) ?>"><i class="mdi mdi-minus" aria-hidden="true"></i></button>
+                                    <input type="number" name="qty[]" class="qty-step-input pos-qty" min="0" max="<?= (int) $p['stock'] ?>" value="0" data-price="<?= (int) $p['price'] ?>" inputmode="numeric" aria-label="Jumlah <?= esc($p['name']) ?>">
+                                    <button type="button" class="qty-step-btn" data-step="1" aria-label="Tambah jumlah <?= esc($p['name']) ?>"><i class="mdi mdi-plus" aria-hidden="true"></i></button>
+                                </div>
                             </td>
                             <td>
                                 <input type="text" name="item_note[]" class="crm-input" placeholder="<?= (int) $p['allow_custom_seblak'] === 1 ? 'Contoh: Level 3 | Nyemek' : 'Catatan opsional' ?>">

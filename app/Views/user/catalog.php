@@ -53,29 +53,38 @@
                     <h2 class="product-title"><?= esc($p['name']) ?></h2>
                     <p class="product-desc"><?= esc($p['description']) ?></p>
 
-                    <div class="product-foot">
-                        <strong style="font-size:1rem; color:var(--brand);"><?= rupiah($p['price']) ?></strong>
-                        <?php if ((int) $p['stock'] <= 0): ?>
-                            <span class="crm-badge danger">Habis</span>
-                        <?php elseif ((int) $p['allow_custom_seblak'] === 1): ?>
-                            <button
-                                type="button"
-                                class="btn-crm btn-crm-primary btn-crm-sm"
-                                onclick='openSeblakModal(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, this)'
-                            >
-                                <i class="mdi mdi-fire"></i> Racik &amp; Pesan
-                            </button>
-                        <?php else: ?>
-                            <form action="<?= site_url('user/keranjang/tambah') ?>" method="post" class="js-cart-add-form" data-product-name="<?= esc($p['name']) ?>" style="margin:0;">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>">
-                                <input type="hidden" name="qty" value="1">
-                                <button type="submit" class="btn-crm btn-crm-primary btn-crm-sm">
-                                    <i class="mdi mdi-cart-plus"></i> Keranjang
+                    <?php if ((int) $p['stock'] <= 0 || (int) $p['allow_custom_seblak'] === 1): ?>
+                        <div class="product-foot">
+                            <strong style="font-size:1rem; color:var(--brand);"><?= rupiah($p['price']) ?></strong>
+                            <?php if ((int) $p['stock'] <= 0): ?>
+                                <span class="crm-badge danger">Habis</span>
+                            <?php else: ?>
+                                <button
+                                    type="button"
+                                    class="btn-crm btn-crm-primary btn-crm-sm"
+                                    onclick='openSeblakModal(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT) ?>, this)'
+                                >
+                                    <i class="mdi mdi-fire"></i> Racik &amp; Pesan
                                 </button>
-                            </form>
-                        <?php endif; ?>
-                    </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php else: ?>
+                        <form action="<?= site_url('user/keranjang/tambah') ?>" method="post" class="js-cart-add-form product-add-form" data-product-name="<?= esc($p['name']) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>">
+                            <div class="product-foot-top">
+                                <strong style="font-size:1rem; color:var(--brand);"><?= rupiah($p['price']) ?></strong>
+                                <div class="qty-stepper qty-stepper--sm" data-qty-stepper>
+                                    <button type="button" class="qty-step-btn" data-step="-1" aria-label="Kurangi jumlah <?= esc($p['name']) ?>"><i class="mdi mdi-minus" aria-hidden="true"></i></button>
+                                    <input type="number" name="qty" class="qty-step-input" value="1" min="1" max="<?= (int) $p['stock'] ?>" inputmode="numeric" aria-label="Jumlah <?= esc($p['name']) ?>">
+                                    <button type="button" class="qty-step-btn" data-step="1" aria-label="Tambah jumlah <?= esc($p['name']) ?>"><i class="mdi mdi-plus" aria-hidden="true"></i></button>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-crm btn-crm-primary btn-crm-sm product-add-btn">
+                                <i class="mdi mdi-cart-plus"></i> Tambah ke Keranjang
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             </article>
         <?php endforeach; ?>
@@ -120,7 +129,11 @@
             <div class="form-grid">
                 <div>
                     <label class="crm-label" for="sb-qty">Jumlah Porsi</label>
-                    <input type="number" id="sb-qty" name="qty" class="crm-input" min="1" value="1" required>
+                    <div class="qty-stepper" id="sb-qty-stepper" data-qty-stepper>
+                        <button type="button" class="qty-step-btn" data-step="-1" aria-label="Kurangi jumlah porsi"><i class="mdi mdi-minus" aria-hidden="true"></i></button>
+                        <input type="number" id="sb-qty" name="qty" class="qty-step-input" min="1" value="1" inputmode="numeric" required>
+                        <button type="button" class="qty-step-btn" data-step="1" aria-label="Tambah jumlah porsi"><i class="mdi mdi-plus" aria-hidden="true"></i></button>
+                    </div>
                 </div>
                 <div>
                     <label class="crm-label" for="sb-notes">Catatan Tambahan</label>
@@ -130,7 +143,7 @@
         </div>
         <div class="dialog-foot">
             <button type="button" class="btn-crm btn-crm-outline" onclick="closeCrmDialog('seblakDialog')">Batal</button>
-            <button type="submit" class="btn-crm btn-crm-primary"><i class="mdi mdi-cart-plus"></i> Tambah ke Keranjang</button>
+            <button type="submit" class="btn-crm btn-crm-primary"><i class="mdi mdi-cart-plus"></i> <span id="sb-submit-text">Tambah ke Keranjang</span></button>
         </div>
     </form>
 </dialog>
@@ -139,8 +152,28 @@
 <?= $this->section('scripts') ?>
 <script>
 window._lastRacikTriggerBtn = null;
+window._activeSeblakPrice = 0;
+
+function updateSeblakModalTotal() {
+    var qtyEl = document.getElementById('sb-qty');
+    var submitTextEl = document.getElementById('sb-submit-text');
+    if (!qtyEl || !submitTextEl) return;
+    var qty = Math.max(1, parseInt(qtyEl.value || '1', 10));
+    var total = window._activeSeblakPrice * qty;
+    submitTextEl.textContent = total > 0
+        ? 'Tambah ke Keranjang - Rp ' + total.toLocaleString('id-ID')
+        : 'Tambah ke Keranjang';
+}
+
+var sbQtyInput = document.getElementById('sb-qty');
+if (sbQtyInput) {
+    sbQtyInput.addEventListener('input', updateSeblakModalTotal);
+    sbQtyInput.addEventListener('change', updateSeblakModalTotal);
+}
+
 function openSeblakModal(product, triggerBtn) {
     window._lastRacikTriggerBtn = triggerBtn || null;
+    window._activeSeblakPrice = Number(product.price || 0);
     var isSeblak = product.category === 'seblak' || product.category === 'paket';
     var errBox = document.getElementById('sb-error-box');
     if (errBox) {
@@ -149,7 +182,7 @@ function openSeblakModal(product, triggerBtn) {
     }
     document.getElementById('sb-product-id').value = product.id;
     document.getElementById('seblakDialogTitle').textContent = 'Racik ' + product.name;
-    document.getElementById('sb-product-price').textContent = 'Harga satuan: Rp ' + Number(product.price).toLocaleString('id-ID');
+    document.getElementById('sb-product-price').textContent = 'Harga satuan: Rp ' + window._activeSeblakPrice.toLocaleString('id-ID');
     document.getElementById('sb-level').value = '3';
     document.getElementById('sb-kuah-group').style.display = isSeblak ? 'block' : 'none';
     document.querySelectorAll('#sb-kuah-group input[name="kuah_type"]').forEach(function (r, idx) {
@@ -159,6 +192,10 @@ function openSeblakModal(product, triggerBtn) {
     var qtyInput = document.getElementById('sb-qty');
     qtyInput.value = 1;
     qtyInput.max = Math.max(1, Number(product.stock || 1));
+    if (typeof window.syncCrmQtyStepper === 'function') {
+        window.syncCrmQtyStepper(document.getElementById('sb-qty-stepper'));
+    }
+    updateSeblakModalTotal();
     document.getElementById('sb-notes').value = '';
     openCrmDialog('seblakDialog');
 }

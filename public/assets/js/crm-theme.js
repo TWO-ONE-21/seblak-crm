@@ -215,6 +215,55 @@
   window.crmFormatRupiah = formatRupiah;
   window.crmBuildCartListHtml = buildCartListHtml;
 
+  function syncQtyStepper(stepper) {
+    if (!stepper) return;
+    var input = stepper.querySelector('.qty-step-input');
+    if (!input) return;
+    var min = input.min !== '' ? parseInt(input.min, 10) : 0;
+    var max = input.max !== '' ? parseInt(input.max, 10) : Infinity;
+    var val = parseInt(input.value, 10);
+    if (isNaN(val)) val = min;
+    var decBtn = stepper.querySelector('.qty-step-btn[data-step="-1"]');
+    var incBtn = stepper.querySelector('.qty-step-btn[data-step="1"]');
+    if (decBtn) decBtn.disabled = val <= min;
+    if (incBtn) incBtn.disabled = val >= max;
+  }
+
+  window.syncCrmQtyStepper = syncQtyStepper;
+  document.querySelectorAll('[data-qty-stepper]').forEach(syncQtyStepper);
+
+  document.addEventListener('click', function (e) {
+    var stepBtn = e.target.closest('[data-qty-stepper] .qty-step-btn[data-step]');
+    if (!stepBtn) return;
+    var stepper = stepBtn.closest('[data-qty-stepper]');
+    var input = stepper ? stepper.querySelector('.qty-step-input') : null;
+    if (!input || input.disabled) return;
+
+    var delta = parseInt(stepBtn.getAttribute('data-step') || '0', 10);
+    var min = input.min !== '' ? parseInt(input.min, 10) : 0;
+    var max = input.max !== '' ? parseInt(input.max, 10) : Infinity;
+    var current = parseInt(input.value, 10);
+    if (isNaN(current)) current = min;
+
+    var next = Math.min(max, Math.max(min, current + delta));
+    input.value = String(next);
+    syncQtyStepper(stepper);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  document.addEventListener('change', function (e) {
+    var input = e.target.closest('[data-qty-stepper] .qty-step-input');
+    if (!input) return;
+    var stepper = input.closest('[data-qty-stepper]');
+    var min = input.min !== '' ? parseInt(input.min, 10) : 0;
+    var max = input.max !== '' ? parseInt(input.max, 10) : Infinity;
+    var val = parseInt(input.value, 10);
+    if (isNaN(val)) val = min;
+    input.value = String(Math.min(max, Math.max(min, val)));
+    syncQtyStepper(stepper);
+  });
+
   var cartWrap = document.getElementById('nav-cart-wrap');
   if (!cartWrap) return;
 
@@ -477,6 +526,14 @@
         renderNavCart(data);
         animateFlyToCart(flySource);
         showCartToast(data.message || 'Ditambahkan ke keranjang.', false);
+        if (!dialogId) {
+          var stepper = form.querySelector('[data-qty-stepper]');
+          var qtyInp = stepper ? stepper.querySelector('.qty-step-input') : null;
+          if (qtyInp) {
+            qtyInp.value = qtyInp.min !== '' ? qtyInp.min : '1';
+            syncQtyStepper(stepper);
+          }
+        }
         if (submitBtn && !dialogId) {
           submitBtn.innerHTML = '<i class="mdi mdi-check"></i> Masuk';
           setTimeout(function () { submitBtn.innerHTML = prevHtml; }, 900);

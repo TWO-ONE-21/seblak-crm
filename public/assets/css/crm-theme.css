@@ -632,6 +632,107 @@ dialog.crm-lightbox::backdrop {
   font-size: 0.77rem;
 }
 
+.product-add-form {
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.product-foot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.product-add-btn {
+  width: 100%;
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  height: 38px;
+}
+
+.qty-stepper--sm {
+  height: 30px;
+  border-radius: 7px;
+}
+
+.qty-step-btn {
+  width: 36px;
+  border: none;
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.qty-step-btn[data-step="-1"] {
+  border-right: 1px solid var(--border-color);
+}
+
+.qty-step-btn[data-step="1"] {
+  border-left: 1px solid var(--border-color);
+  color: var(--brand);
+}
+
+.qty-step-btn:hover:not(:disabled) {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.qty-step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qty-stepper--sm .qty-step-btn {
+  width: 28px;
+  font-size: 0.84rem;
+}
+
+.qty-step-input {
+  width: 48px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 0 2px;
+  -moz-appearance: textfield;
+}
+
+.qty-stepper--sm .qty-step-input {
+  width: 34px;
+  font-size: 0.82rem;
+}
+
+.qty-step-input:focus {
+  outline: none;
+  background: var(--brand-soft);
+}
+
+.qty-step-input::-webkit-outer-spin-button,
+.qty-step-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .crm-badge {
   display: inline-flex;
   align-items: center;
