@@ -14,7 +14,7 @@ body.login-page {
   justify-content: center;
   padding: 1.5rem;
   font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  background: #edf0f7;
+  background: #fbf4f1;
   color: #1e293b;
 }
 
@@ -24,7 +24,7 @@ body.login-page {
   min-height: 490px;
   background: #ffffff;
   border-radius: 18px;
-  box-shadow: 0 22px 50px rgba(45, 58, 110, 0.14);
+  box-shadow: 0 22px 50px rgba(127, 29, 29, 0.14);
   overflow: hidden;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -36,9 +36,11 @@ body.login-page {
 
 .login-left {
   position: relative;
-  background: linear-gradient(155deg, #5663b2 0%, #5b69bd 60%, #4e5aa6 100%);
+  background:
+    linear-gradient(155deg, rgba(127, 29, 29, 0.9) 0%, rgba(194, 65, 12, 0.84) 55%, rgba(154, 52, 18, 0.93) 100%),
+    url('../images/docs/outlet-spanduk.jpg') center / cover no-repeat;
   color: #ffffff;
-  padding: 3rem 2.5rem;
+  padding: 2.6rem 2.35rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -48,11 +50,11 @@ body.login-page {
 .login-left::before {
   content: '';
   position: absolute;
-  width: 240px;
-  height: 240px;
+  width: 220px;
+  height: 220px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  top: -75px;
+  background: rgba(255, 255, 255, 0.07);
+  top: -70px;
   right: -55px;
   pointer-events: none;
 }
@@ -60,45 +62,110 @@ body.login-page {
 .login-left::after {
   content: '';
   position: absolute;
-  width: 200px;
-  height: 200px;
+  width: 180px;
+  height: 180px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   bottom: -65px;
-  left: -60px;
+  left: -55px;
   pointer-events: none;
+}
+
+.login-brand-pill {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
 }
 
 .login-shield-box {
   position: relative;
   z-index: 1;
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
-  margin-bottom: 1.6rem;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.login-brand-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
 
 .login-left h1 {
   position: relative;
   z-index: 1;
-  margin: 0 0 0.75rem;
-  font-size: 2rem;
-  font-weight: 700;
+  margin: 0 0 0.65rem;
+  font-size: 1.88rem;
+  font-weight: 800;
   letter-spacing: -0.02em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 .login-left p {
   position: relative;
   z-index: 1;
-  margin: 0 0 1.8rem;
-  font-size: 0.92rem;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.88);
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.login-food-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.35rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+}
+
+.login-food-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  flex-shrink: 0;
+}
+
+.login-food-caption {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  margin-left: 0.15rem;
+}
+
+.login-food-caption strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.login-food-caption small {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .login-features {
@@ -109,8 +176,8 @@ body.login-page {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  font-size: 0.9rem;
+  gap: 0.7rem;
+  font-size: 0.88rem;
 }
 
 .login-features li {
@@ -201,8 +268,8 @@ body.login-page {
 }
 
 .login-input:focus {
-  border-color: #5865b5;
-  box-shadow: 0 0 0 3px rgba(88, 101, 181, 0.18);
+  border-color: #d9482b;
+  box-shadow: 0 0 0 3px rgba(217, 72, 43, 0.18);
 }
 
 .login-eye-btn {
@@ -230,7 +297,7 @@ body.login-page {
   padding: 0.82rem 1.2rem;
   border: none;
   border-radius: 9px;
-  background: #5865b5;
+  background: #d9482b;
   color: #ffffff;
   font-size: 0.94rem;
   font-weight: 700;
@@ -244,7 +311,7 @@ body.login-page {
 }
 
 .login-btn:hover {
-  background: #4955a3;
+  background: #bf391f;
 }
 
 .login-btn:active {
@@ -259,7 +326,7 @@ body.login-page {
 }
 
 .login-links a {
-  color: #5865b5;
+  color: #d9482b;
   font-weight: 600;
   text-decoration: none;
 }
@@ -282,14 +349,20 @@ body.login-page {
 }
 
 @media (max-width: 760px) {
+  body.login-page {
+    padding: 0.9rem;
+  }
   .login-card {
     grid-template-columns: 1fr;
   }
   .login-left {
-    padding: 2rem 1.75rem;
+    padding: 1.6rem 1.45rem;
+  }
+  .login-left h1 {
+    font-size: 1.55rem;
   }
   .login-right {
-    padding: 2rem 1.75rem;
+    padding: 1.75rem 1.45rem;
   }
   .grid-2 {
     grid-template-columns: 1fr;

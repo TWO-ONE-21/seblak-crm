@@ -1,3 +1,8 @@
+<?php
+if (! function_exists('asset_url')) {
+    helper('crm');
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,25 +10,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= esc($title ?? 'Daftar Member') ?></title>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/mdi/css/materialdesignicons.min.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/login.css') ?>">
+    <link rel="stylesheet" href="<?= asset_url('assets/css/login.css') ?>">
 </head>
 <body class="login-page">
     <main class="login-card register-card">
-        <section class="login-left" aria-label="Keuntungan Member">
-            <div class="login-shield-box" aria-hidden="true">
-                <i class="mdi mdi-account-plus-outline"></i>
-            </div>
-            <h1>Gabung Member!</h1>
-            <p>
-                Daftar sebagai pelanggan member Seblak Nyemil Nyempil untuk memesan seblak prasmanan secara daring
-                dan nikmati promo khusus sesuai level loyalitas Anda.
-            </p>
-            <ul class="login-features">
-                <li><i class="mdi mdi-check-circle-outline" aria-hidden="true"></i> Racik level pedas 1–5 &amp; kuah/nyemek</li>
-                <li><i class="mdi mdi-ticket-percent-outline" aria-hidden="true"></i> Voucher diskon segmen loyalitas RFM</li>
-                <li><i class="mdi mdi-truck-delivery-outline" aria-hidden="true"></i> Lacak status pesanan secara langsung</li>
-            </ul>
-        </section>
+        <?= view('auth/_brand_panel', [
+            'panelIcon'     => 'mdi-account-plus-outline',
+            'panelBadge'    => 'Member Seblak Nyemil Nyempil',
+            'panelTitle'    => 'Gabung Member!',
+            'panelSubtitle' => 'Daftar akun pelanggan Seblak Nyemil Nyempil untuk racik seblak prasmanan secara daring dan kumpulkan poin loyalitas.',
+            'panelFeatures' => [
+                ['icon' => 'mdi-check-circle-outline', 'text' => 'Racik level pedas 1–5 & kuah / nyemek'],
+                ['icon' => 'mdi-ticket-percent-outline', 'text' => 'Voucher diskon segmen loyalitas RFM'],
+                ['icon' => 'mdi-truck-delivery-outline', 'text' => 'Lacak status pesanan secara langsung'],
+            ],
+        ]) ?>
 
         <section class="login-right">
             <h2>Registrasi Member</h2>

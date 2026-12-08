@@ -1,3 +1,8 @@
+<?php
+if (! function_exists('asset_url')) {
+    helper('crm');
+}
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,25 +10,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= esc($title ?? 'Login Sistem') ?></title>
     <link rel="stylesheet" href="<?= base_url('assets/vendor/mdi/css/materialdesignicons.min.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('assets/css/login.css') ?>">
+    <link rel="stylesheet" href="<?= asset_url('assets/css/login.css') ?>">
 </head>
 <body class="login-page">
     <main class="login-card">
-        <section class="login-left" aria-label="Informasi Sistem">
-            <div class="login-shield-box" aria-hidden="true">
-                <i class="mdi mdi-shield-check-outline"></i>
-            </div>
-            <h1>Welcome Back!</h1>
-            <p>
-                Selamat datang di sistem informasi kami. Silakan login menggunakan akun Anda untuk mengakses
-                seluruh fitur dan layanan aplikasi UMKM Seblak Nyemil Nyempil.
-            </p>
-            <ul class="login-features">
-                <li><i class="mdi mdi-check-circle-outline" aria-hidden="true"></i> Akses sistem dengan mudah</li>
-                <li><i class="mdi mdi-lock-outline" aria-hidden="true"></i> Keamanan data terjamin</li>
-                <li><i class="mdi mdi-monitor" aria-hidden="true"></i> Tampilan responsif dan modern</li>
-            </ul>
-        </section>
+        <?= view('auth/_brand_panel', [
+            'panelIcon'     => 'mdi-fire',
+            'panelBadge'    => 'Seblak Prasmanan & Mercon',
+            'panelTitle'    => 'Seblak Nyemil Nyempil',
+            'panelSubtitle' => 'Pesan seblak prasmanan, ceker mercon, dan topping favoritmu secara online atau kelola pesanan serta loyalitas pelanggan.',
+            'panelFeatures' => [
+                ['icon' => 'mdi-fire', 'text' => 'Racik level pedas 1–5 & kuah / nyemek'],
+                ['icon' => 'mdi-silverware-fork-knife', 'text' => 'Topping prasmanan, ceker & bakso mercon'],
+                ['icon' => 'mdi-truck-delivery-outline', 'text' => 'Lacak pesanan & nikmati promo member'],
+            ],
+        ]) ?>
 
         <section class="login-right">
             <h2>Login Account</h2>
