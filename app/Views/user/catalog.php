@@ -3,9 +3,15 @@
 <?= $this->section('content') ?>
 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
     <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-        <span class="crm-badge <?= esc($rfm['segment_badge']) ?>">
-            <i class="mdi mdi-crown-outline"></i> Segmen Anda: <?= esc($rfm['segment_label']) ?>
-        </span>
+        <?php if ($rfm !== null): ?>
+            <span class="crm-badge <?= esc($rfm['segment_badge']) ?>">
+                <i class="mdi mdi-crown-outline"></i> Segmen Anda: <?= esc($rfm['segment_label']) ?>
+            </span>
+        <?php else: ?>
+            <a href="<?= site_url('login') ?>" class="crm-badge primary" style="text-decoration:none;" title="Login untuk melihat poin loyalitas dan promo khusus member">
+                <i class="mdi mdi-account-outline"></i> Mode Tamu &bull; Login untuk Voucher Member
+            </a>
+        <?php endif; ?>
         <?php foreach (array_slice($promos, 0, 2) as $pr): ?>
             <button type="button" class="crm-badge info" style="border:none; cursor:pointer;" data-copy-code="<?= esc($pr['code']) ?>" title="Klik untuk salin kode voucher <?= esc($pr['code']) ?>">
                 <i class="mdi mdi-ticket-percent-outline"></i>

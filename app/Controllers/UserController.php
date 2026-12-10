@@ -20,9 +20,13 @@ class UserController extends BaseController
 
     public function catalog()
     {
-        $category = (string) ($this->request->getGet('kategori') ?? 'all');
-        $keyword  = (string) ($this->request->getGet('q') ?? '');
-        $rfm      = (new RfmAnalyticsModel())->getCustomerRfmByUserId((int) session('user_id'));
+        $category   = (string) ($this->request->getGet('kategori') ?? 'all');
+        $keyword    = (string) ($this->request->getGet('q') ?? '');
+        $isCustomer = (bool) session()->get('is_logged_in') && session()->get('user_role') === 'customer';
+        $rfm        = $isCustomer
+            ? (new RfmAnalyticsModel())->getCustomerRfmByUserId((int) session('user_id'))
+            : null;
+        $segmentKey = $rfm['segment_key'] ?? 'all';
 
         return view('user/catalog', [
             'title'      => 'Katalog Menu - Seblak Nyemil Nyempil',
@@ -32,7 +36,7 @@ class UserController extends BaseController
             'category'   => $category,
             'keyword'    => $keyword,
             'rfm'        => $rfm,
-            'promos'     => (new PromotionModel())->getEligiblePromosForSegment($rfm['segment_key']),
+            'promos'     => (new PromotionModel())->getEligiblePromosForSegment($segmentKey),
             'cart'       => session()->get('cart') ?? [],
         ]);
     }

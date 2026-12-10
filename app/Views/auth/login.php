@@ -91,6 +91,8 @@ if (! function_exists('asset_url')) {
 
             <div class="login-links">
                 Belum punya akun pelanggan? <a href="<?= site_url('register') ?>">Daftar Member</a>
+                <span style="margin:0 0.4rem;">&bull;</span>
+                <a href="<?= site_url('user/katalog') ?>">Lihat Menu</a>
             </div>
 
             <div class="login-footer">

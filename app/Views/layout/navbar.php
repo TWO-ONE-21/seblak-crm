@@ -1,13 +1,15 @@
 <?php
-$role = (string) (session('user_role') ?? 'customer');
-$roleLabel = match ($role) {
+$isLoggedIn = (bool) session('is_logged_in');
+$role       = $isLoggedIn ? (string) (session('user_role') ?? 'customer') : 'guest';
+$roleLabel  = match ($role) {
     'owner' => 'Owner',
     'admin' => 'Admin',
     default => 'Member',
 };
 
+$showCart    = in_array($role, ['customer', 'guest'], true);
 $cartSummary = ['items' => [], 'count' => 0, 'subtotal' => 0];
-if ($role === 'customer') {
+if ($showCart) {
     if (! function_exists('cart_summary')) {
         helper('crm');
     }
@@ -24,7 +26,7 @@ $cartCountText = $cartSummary['count'] > 99 ? '99+' : (string) $cartSummary['cou
     </div>
 
     <div class="crm-nav-right">
-        <?php if ($role === 'customer'): ?>
+        <?php if ($showCart): ?>
             <div class="nav-cart-wrap"
                  id="nav-cart-wrap"
                  data-cart-add-url="<?= site_url('user/keranjang/tambah') ?>"
@@ -102,7 +104,7 @@ $cartCountText = $cartSummary['count'] > 99 ? '99+' : (string) $cartSummary['cou
                             <strong id="nav-cart-subtotal"><?= rupiah($cartSummary['subtotal']) ?></strong>
                         </div>
                         <a href="<?= site_url('user/checkout') ?>" class="btn-crm btn-crm-primary nav-cart-checkout-btn">
-                            <span>Checkout Sekarang</span>
+                            <span><?= $isLoggedIn ? 'Checkout Sekarang' : 'Login &amp; Checkout' ?></span>
                             <span>(<span id="nav-cart-cta-count"><?= (int) $cartSummary['count'] ?></span>)</span>
                         </a>
                     </div>
@@ -116,16 +118,28 @@ $cartCountText = $cartSummary['count'] > 99 ? '99+' : (string) $cartSummary['cou
             <span class="theme-label">Dark</span>
         </button>
 
-        <a href="<?= site_url($role === 'customer' ? 'user/profil' : 'akun') ?>" class="crm-user-pill" title="Pengaturan akun dan profil">
-            <i class="mdi mdi-account-circle-outline" aria-hidden="true"></i>
-            <span class="user-name-text"><?= esc(session('user_name') ?? 'Pengguna') ?></span>
-            <span class="crm-role-tag"><?= esc($roleLabel) ?></span>
-            <i class="mdi mdi-pencil-outline" aria-hidden="true" style="font-size:0.85rem; opacity:0.75;"></i>
-        </a>
+        <?php if ($isLoggedIn): ?>
+            <a href="<?= site_url($role === 'customer' ? 'user/profil' : 'akun') ?>" class="crm-user-pill" title="Pengaturan akun dan profil">
+                <i class="mdi mdi-account-circle-outline" aria-hidden="true"></i>
+                <span class="user-name-text"><?= esc(session('user_name') ?? 'Pengguna') ?></span>
+                <span class="crm-role-tag"><?= esc($roleLabel) ?></span>
+                <i class="mdi mdi-pencil-outline" aria-hidden="true" style="font-size:0.85rem; opacity:0.75;"></i>
+            </a>
 
-        <a href="<?= site_url('logout') ?>" class="btn-crm btn-crm-outline btn-crm-sm" title="Keluar dari sistem">
-            <i class="mdi mdi-logout" aria-hidden="true"></i>
-            <span class="user-name-text">Keluar</span>
-        </a>
+            <a href="<?= site_url('logout') ?>" class="btn-crm btn-crm-outline btn-crm-sm" title="Keluar dari sistem">
+                <i class="mdi mdi-logout" aria-hidden="true"></i>
+                <span class="user-name-text">Keluar</span>
+            </a>
+        <?php else: ?>
+            <a href="<?= site_url('login') ?>" class="btn-crm btn-crm-primary btn-crm-sm" title="Masuk ke akun">
+                <i class="mdi mdi-login" aria-hidden="true"></i>
+                <span>Masuk</span>
+            </a>
+
+            <a href="<?= site_url('register') ?>" class="btn-crm btn-crm-outline btn-crm-sm" title="Daftar akun member baru">
+                <i class="mdi mdi-account-plus-outline" aria-hidden="true"></i>
+                <span class="user-name-text">Daftar</span>
+            </a>
+        <?php endif; ?>
     </div>
 </header>

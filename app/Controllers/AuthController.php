@@ -12,7 +12,7 @@ class AuthController extends BaseController
         if (session()->get('is_logged_in')) {
             return redirect()->to(role_home_url(session()->get('user_role')));
         }
-        return redirect()->to(site_url('login'));
+        return redirect()->to(site_url('user/katalog'));
     }
 
     public function login()
@@ -42,6 +42,9 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Username atau password salah.');
         }
 
+        $redirectAfter = (string) (session()->get('redirect_after_login') ?? '');
+        session()->remove('redirect_after_login');
+
         session()->regenerate(true);
         session()->set([
             'is_logged_in'  => true,
@@ -51,6 +54,19 @@ class AuthController extends BaseController
             'user_email'    => $user['email'],
             'user_role'     => $user['role'],
         ]);
+
+        if ($user['role'] !== 'customer') {
+            session()->remove('cart');
+            $resp = redirect()->to(role_home_url($user['role']));
+            if ($redirectAfter !== '') {
+                return $resp->with('info', 'Anda login sebagai ' . ucfirst($user['role']) . '. Checkout pelanggan hanya untuk akun Member; gunakan menu Kasir Langsung untuk transaksi outlet.');
+            }
+            return $resp;
+        }
+
+        if ($redirectAfter !== '' && str_starts_with($redirectAfter, 'user/')) {
+            return redirect()->to(site_url($redirectAfter));
+        }
 
         return redirect()->to(role_home_url($user['role']));
     }
@@ -113,7 +129,7 @@ class AuthController extends BaseController
 
     public function logout()
     {
-        session()->remove(['is_logged_in', 'user_id', 'user_username', 'user_name', 'user_email', 'user_role', 'cart']);
+        session()->remove(['is_logged_in', 'user_id', 'user_username', 'user_name', 'user_email', 'user_role', 'cart', 'redirect_after_login']);
         session()->regenerate(true);
 
         return redirect()->to(site_url('login'))->with('success', 'Anda berhasil logout');

@@ -1,10 +1,11 @@
 <?php
-$role = (string) (session('user_role') ?? 'customer');
-$uri  = trim(uri_string(), '/');
+$isLoggedIn = (bool) session('is_logged_in');
+$role       = $isLoggedIn ? (string) (session('user_role') ?? 'customer') : 'guest';
+$uri        = trim(uri_string(), '/');
 if (! function_exists('cart_summary')) {
     helper('crm');
 }
-$cartCount = $role === 'customer' ? cart_summary()['count'] : 0;
+$cartCount = in_array($role, ['customer', 'guest'], true) ? cart_summary()['count'] : 0;
 
 $isActive = static function (string $prefix) use ($uri): string {
     return str_starts_with($uri, $prefix) ? 'active' : '';
@@ -46,7 +47,7 @@ $isActive = static function (string $prefix) use ($uri): string {
             <li><a class="crm-nav-link <?= $isActive('dokumentasi') ?>" href="<?= site_url('dokumentasi') ?>"><i class="mdi mdi-image-multiple-outline"></i> <span>Dokumentasi UMKM</span></a></li>
 
         <?php else: ?>
-            <li class="crm-nav-section">Portal Pelanggan</li>
+            <li class="crm-nav-section"><?= $role === 'customer' ? 'Portal Pelanggan' : 'Belanja Online' ?></li>
             <li><a class="crm-nav-link <?= $isActive('user/katalog') ?>" href="<?= site_url('user/katalog') ?>"><i class="mdi mdi-silverware-fork-knife"></i> <span>Katalog Menu</span></a></li>
             <li>
                 <a class="crm-nav-link <?= $isActive('user/checkout') ?>" href="<?= site_url('user/checkout') ?>">
@@ -55,10 +56,17 @@ $isActive = static function (string $prefix) use ($uri): string {
                     <span class="crm-badge warning<?= $cartCount > 0 ? '' : ' is-hidden' ?>" id="sidebar-cart-badge" style="margin-left:auto;"><?= $cartCount > 99 ? '99+' : $cartCount ?></span>
                 </a>
             </li>
-            <li><a class="crm-nav-link <?= $isActive('user/pesanan') ?>" href="<?= site_url('user/pesanan') ?>"><i class="mdi mdi-package-variant-closed"></i> <span>Pesanan Saya</span></a></li>
-            <li><a class="crm-nav-link <?= $isActive('user/promo') ?>" href="<?= site_url('user/promo') ?>"><i class="mdi mdi-ticket-percent-outline"></i> <span>Promo Tersedia</span></a></li>
-            <li><a class="crm-nav-link <?= $isActive('user/profil') ?>" href="<?= site_url('user/profil') ?>"><i class="mdi mdi-account-outline"></i> <span>Profil &amp; Riwayat</span></a></li>
+            <?php if ($role === 'customer'): ?>
+                <li><a class="crm-nav-link <?= $isActive('user/pesanan') ?>" href="<?= site_url('user/pesanan') ?>"><i class="mdi mdi-package-variant-closed"></i> <span>Pesanan Saya</span></a></li>
+                <li><a class="crm-nav-link <?= $isActive('user/promo') ?>" href="<?= site_url('user/promo') ?>"><i class="mdi mdi-ticket-percent-outline"></i> <span>Promo Tersedia</span></a></li>
+                <li><a class="crm-nav-link <?= $isActive('user/profil') ?>" href="<?= site_url('user/profil') ?>"><i class="mdi mdi-account-outline"></i> <span>Profil &amp; Riwayat</span></a></li>
+            <?php endif; ?>
             <li><a class="crm-nav-link <?= $isActive('user/dokumentasi') ?>" href="<?= site_url('user/dokumentasi') ?>"><i class="mdi mdi-image-multiple-outline"></i> <span>Dokumentasi UMKM</span></a></li>
+            <?php if ($role === 'guest'): ?>
+                <li class="crm-nav-section">Akun Member</li>
+                <li><a class="crm-nav-link <?= $isActive('login') ?>" href="<?= site_url('login') ?>"><i class="mdi mdi-login"></i> <span>Masuk / Login</span></a></li>
+                <li><a class="crm-nav-link <?= $isActive('register') ?>" href="<?= site_url('register') ?>"><i class="mdi mdi-account-plus-outline"></i> <span>Daftar Member</span></a></li>
+            <?php endif; ?>
         <?php endif; ?>
     </ul>
 

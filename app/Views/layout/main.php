@@ -1,5 +1,6 @@
 <?php
-$role = (string) (session('user_role') ?? 'customer');
+$isLoggedIn = (bool) session('is_logged_in');
+$role       = $isLoggedIn ? (string) (session('user_role') ?? 'customer') : 'customer';
 if (! function_exists('asset_url')) {
     helper('crm');
 }
@@ -45,6 +46,13 @@ if (! function_exists('asset_url')) {
                     <div class="crm-alert error" role="alert">
                         <i class="mdi mdi-alert-circle-outline" aria-hidden="true"></i>
                         <span><?= esc(session()->getFlashdata('error')) ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (session()->getFlashdata('info')): ?>
+                    <div class="crm-alert info" role="status">
+                        <i class="mdi mdi-information-outline" aria-hidden="true"></i>
+                        <span><?= esc(session()->getFlashdata('info')) ?></span>
                     </div>
                 <?php endif; ?>
 

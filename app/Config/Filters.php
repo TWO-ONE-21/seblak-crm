@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Filters\AuthFilter;
+use App\Filters\GuestOrCustomerFilter;
 use App\Filters\RoleFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
@@ -36,8 +37,9 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
-        'auth'          => AuthFilter::class,
-        'role'          => RoleFilter::class,
+        'auth'              => AuthFilter::class,
+        'role'              => RoleFilter::class,
+        'guest_or_customer' => GuestOrCustomerFilter::class,
     ];
 
     /**

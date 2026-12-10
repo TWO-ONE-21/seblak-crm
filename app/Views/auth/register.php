@@ -81,6 +81,8 @@ if (! function_exists('asset_url')) {
 
             <div class="login-links">
                 Sudah punya akun? <a href="<?= site_url('login') ?>">Login di sini</a>
+                <span style="margin:0 0.4rem;">&bull;</span>
+                <a href="<?= site_url('user/katalog') ?>">Lihat Menu</a>
             </div>
         </section>
     </main>

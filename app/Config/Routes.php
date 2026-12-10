@@ -66,13 +66,16 @@ $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($
     $routes->get('promo', 'AdminController::promotions');
 });
 
-$routes->group('user', ['filter' => ['auth', 'role:customer']], static function ($routes) {
+$routes->group('user', ['filter' => 'guest_or_customer'], static function ($routes) {
     $routes->get('katalog', 'UserController::catalog');
     $routes->post('keranjang/tambah', 'UserController::addToCart');
     $routes->post('keranjang/update', 'UserController::updateCart');
     $routes->post('keranjang/hapus', 'UserController::removeCart');
     $routes->post('keranjang/kosongkan', 'UserController::clearCart');
+    $routes->get('dokumentasi', 'UserController::documentation');
+});
 
+$routes->group('user', ['filter' => ['auth', 'role:customer']], static function ($routes) {
     $routes->get('checkout', 'UserController::checkout');
     $routes->post('checkout/cek-promo', 'UserController::checkPromo');
     $routes->post('checkout/proses', 'UserController::processCheckout');
@@ -85,5 +88,4 @@ $routes->group('user', ['filter' => ['auth', 'role:customer']], static function 
     $routes->get('promo', 'UserController::promos');
     $routes->get('profil', 'UserController::profile');
     $routes->post('profil/simpan', 'UserController::saveProfile');
-    $routes->get('dokumentasi', 'UserController::documentation');
 });
