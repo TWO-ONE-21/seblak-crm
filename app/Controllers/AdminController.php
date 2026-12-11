@@ -27,35 +27,43 @@ class AdminController extends BaseController
             ->get()
             ->getRowArray();
 
+        $orderModel = new OrderModel();
+
         return view('admin/dashboard', [
-            'title'        => 'Dashboard Operasional - Admin',
-            'pageTitle'    => 'Dashboard Operasional & Kasir',
-            'pendingCount' => $pendingCount,
-            'activeCount'  => $activeCount,
-            'todayOrders'  => (int) ($todayAgg['cnt'] ?? 0),
-            'todayRevenue' => (int) ($todayAgg['rev'] ?? 0),
-            'lowStocks'    => (new ProductModel())->where('stock <=', 15)->orderBy('stock', 'ASC')->findAll(6),
-            'recentOrders' => array_slice((new OrderModel())->getOrdersWithDetails(), 0, 8),
+            'title'                 => 'Dashboard Operasional - Admin',
+            'pageTitle'             => 'Dashboard Operasional & Kasir',
+            'pendingCount'          => $pendingCount,
+            'activeCount'           => $activeCount,
+            'todayOrders'           => (int) ($todayAgg['cnt'] ?? 0),
+            'todayRevenue'          => (int) ($todayAgg['rev'] ?? 0),
+            'pendingTransferProofs' => $orderModel->countPendingTransferProofs(),
+            'lowStocks'             => (new ProductModel())->where('stock <=', 15)->orderBy('stock', 'ASC')->findAll(6),
+            'recentOrders'          => array_slice($orderModel->getOrdersWithDetails(), 0, 8),
         ]);
     }
 
     public function orders()
     {
-        $status  = (string) ($this->request->getGet('status') ?? 'all');
-        $channel = (string) ($this->request->getGet('channel') ?? 'all');
-        $search  = (string) ($this->request->getGet('q') ?? '');
+        $status     = (string) ($this->request->getGet('status') ?? 'all');
+        $channel    = (string) ($this->request->getGet('channel') ?? 'all');
+        $payment    = (string) ($this->request->getGet('payment') ?? 'all');
+        $search     = (string) ($this->request->getGet('q') ?? '');
+        $orderModel = new OrderModel();
 
         return view('admin/orders', [
-            'title'     => 'Transaksi & Pengiriman - Admin',
-            'pageTitle' => 'Verifikasi Pesanan & Pengiriman',
-            'orders'    => (new OrderModel())->getOrdersWithDetails([
+            'title'                 => 'Transaksi & Pengiriman - Admin',
+            'pageTitle'             => 'Verifikasi Pesanan & Pengiriman',
+            'orders'                => $orderModel->getOrdersWithDetails([
                 'status'  => $status,
                 'channel' => $channel,
+                'payment' => $payment,
                 'search'  => $search,
             ]),
-            'status'    => $status,
-            'channel'   => $channel,
-            'search'    => $search,
+            'pendingTransferProofs' => $orderModel->countPendingTransferProofs(),
+            'status'                => $status,
+            'channel'               => $channel,
+            'payment'               => $payment,
+            'search'                => $search,
         ]);
     }
 

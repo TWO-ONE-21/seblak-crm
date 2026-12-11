@@ -83,11 +83,29 @@
                     <i class="mdi mdi-qrcode-scan"></i> Kode QRIS akan muncul otomatis setelah Anda menekan <strong>Buat Pesanan Sekarang</strong>.
                 </div>
 
-                <div id="transfer-fields" style="display:none; padding:0.85rem; border-radius:10px; background:var(--bg-subtle); border:1px solid var(--border-color);">
-                    <p style="margin:0 0 0.55rem; font-size:0.84rem;">
-                        <strong>Rekening Tujuan:</strong> <?= esc($store['bank_account_info']) ?>
-                    </p>
-                    <label class="crm-label" for="payment_proof">Unggah Bukti Transfer</label>
+                <div id="transfer-fields" style="display:none; padding:0.9rem; border-radius:10px; background:var(--bg-subtle); border:1px solid var(--border-color);">
+                    <div style="margin-bottom:0.75rem;">
+                        <label class="crm-label" for="transfer_bank">Pilih Bank Tujuan Transfer</label>
+                        <select id="transfer_bank" name="transfer_bank" class="crm-select" onchange="updateTransferBankPreview()">
+                            <?php foreach ($bankOptions as $bk => $bo): ?>
+                                <option value="<?= esc($bk) ?>"
+                                        data-name="<?= esc($bo['name']) ?>"
+                                        data-account="<?= esc($bo['account']) ?>"
+                                        data-holder="<?= esc($bo['holder']) ?>"
+                                        data-va="<?= esc($bo['va_code']) ?>">
+                                    <?= esc($bo['name']) ?> — <?= esc($bo['account']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div id="transfer-bank-preview" style="padding:0.75rem; border-radius:8px; background:var(--bg-surface); border:1px dashed var(--border-color); margin-bottom:0.75rem; font-size:0.84rem;">
+                        <div><strong id="tb-name">Bank Mandiri</strong> &bull; No. Rek: <strong id="tb-account">107-00-1892-4510</strong></div>
+                        <div style="color:var(--text-muted); margin-top:0.15rem;">a.n. <span id="tb-holder">Novia Ariyandini (Seblak Nyemil Nyempil)</span></div>
+                        <div style="color:var(--brand); font-size:0.78rem; margin-top:0.3rem;">
+                            <i class="mdi mdi-information-outline"></i> Kode transfer unik (<span id="tb-va">88908</span>...) akan muncul otomatis setelah Anda klik <strong>Buat Pesanan Sekarang</strong>.
+                        </div>
+                    </div>
+                    <label class="crm-label" for="payment_proof">Unggah Bukti Transfer (Opsional — bisa menyusul setelah buat pesanan)</label>
                     <input type="file" id="payment_proof" name="payment_proof" class="crm-input" accept="image/*,.pdf">
                 </div>
             </div>
@@ -171,6 +189,20 @@ function togglePayment() {
     var val = document.querySelector('input[name="payment_method"]:checked').value;
     document.getElementById('transfer-fields').style.display = val === 'transfer' ? 'block' : 'none';
     document.getElementById('qris-info').style.display = val === 'qris' ? 'block' : 'none';
+    if (val === 'transfer') {
+        updateTransferBankPreview();
+    }
+}
+
+function updateTransferBankPreview() {
+    var sel = document.getElementById('transfer_bank');
+    if (!sel) return;
+    var opt = sel.options[sel.selectedIndex];
+    if (!opt) return;
+    document.getElementById('tb-name').textContent = opt.getAttribute('data-name') || '';
+    document.getElementById('tb-account').textContent = opt.getAttribute('data-account') || '';
+    document.getElementById('tb-holder').textContent = opt.getAttribute('data-holder') || '';
+    document.getElementById('tb-va').textContent = opt.getAttribute('data-va') || '';
 }
 
 function updateTotals() {

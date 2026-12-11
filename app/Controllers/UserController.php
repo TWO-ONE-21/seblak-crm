@@ -211,6 +211,7 @@ class UserController extends BaseController
             'promos'         => (new PromotionModel())->getEligiblePromosForSegment($rfm['segment_key']),
             'store'          => (new StoreProfileModel())->getProfile(),
             'courierOptions' => self::COURIER_OPTIONS,
+            'bankOptions'    => OrderModel::BANK_OPTIONS,
         ]);
     }
 
@@ -282,25 +283,37 @@ class UserController extends BaseController
             $discount    = (int) $check['discount'];
         }
 
-        $paymentProof = null;
-        if ($paymentMethod === 'transfer') {
-            $file = $this->request->getFile('payment_proof');
-            if ($file && $file->isValid() && ! $file->hasMoved()) {
-                $ext = strtolower($file->getExtension());
-                if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
-                    return redirect()->back()->withInput()->with('error', 'Bukti transfer harus berupa gambar JPG/PNG/WEBP atau PDF.');
-                }
-                $newName = $file->getRandomName();
-                $file->move(FCPATH . 'uploads/payments', $newName);
-                $paymentProof = 'uploads/payments/' . $newName;
-            }
-        }
-
         $orderModel = new OrderModel();
         $itemModel  = new OrderItemModel();
+        $orderModel->ensureTransferColumns();
+
+        $invoiceCode  = $orderModel->generateInvoiceCode();
+        $transferBank = null;
+        $transferCode = null;
+        $paymentProof = null;
+
+        if ($paymentMethod === 'transfer') {
+            $rawBank      = (string) ($this->request->getPost('transfer_bank') ?? 'mandiri');
+            $transferBank = isset(OrderModel::BANK_OPTIONS[$rawBank]) ? $rawBank : 'mandiri';
+            $transferCode = $orderModel->generateTransferCode($transferBank, $invoiceCode);
+
+            $proofRes = $this->saveUploadedPaymentProof(false);
+            if (! $proofRes['ok']) {
+                return redirect()->back()->withInput()->with('error', $proofRes['error']);
+            }
+            $paymentProof = $proofRes['path'];
+        }
+
+        $trackingNote = match ($paymentMethod) {
+            'qris'     => 'Menunggu pembayaran QRIS oleh pelanggan.',
+            'transfer' => $paymentProof !== null
+                ? 'Bukti transfer ke ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' telah diunggah, menunggu verifikasi admin.'
+                : 'Menunggu transfer ke ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' (Kode: ' . $transferCode . ').',
+            default    => 'Pesanan daring baru masuk, menunggu konfirmasi admin.',
+        };
 
         $orderId = $orderModel->insert([
-            'invoice_code'     => $orderModel->generateInvoiceCode(),
+            'invoice_code'     => $invoiceCode,
             'user_id'          => $userId,
             'customer_name'    => $user['name'] ?? session('user_name'),
             'promotion_id'     => $promotionId,
@@ -309,10 +322,12 @@ class UserController extends BaseController
             'courier_service'  => $courierService,
             'shipping_cost'    => $shippingCost,
             'shipping_address' => $fulfillmentType === 'pickup' ? 'Ambil langsung di outlet Hessa Air Genting' : $shippingAddress,
-            'tracking_note'    => $paymentMethod === 'qris' ? 'Menunggu pembayaran QRIS oleh pelanggan.' : 'Pesanan daring baru masuk, menunggu konfirmasi admin.',
+            'tracking_note'    => $trackingNote,
             'payment_method'   => $paymentMethod,
             'payment_status'   => 'unpaid',
             'payment_token'    => $paymentMethod === 'qris' ? $orderModel->generatePaymentToken() : null,
+            'transfer_bank'    => $transferBank,
+            'transfer_code'    => $transferCode,
             'payment_proof'    => $paymentProof,
             'subtotal'         => $subtotal,
             'discount_amount'  => $discount,
@@ -334,10 +349,78 @@ class UserController extends BaseController
 
         session()->remove('cart');
 
+        $successMsg = match (true) {
+            $paymentMethod === 'qris' => 'Pesanan berhasil dibuat! Silakan pindai kode QRIS di bawah dan tekan tombol Bayar.',
+            $paymentMethod === 'transfer' && $paymentProof === null => 'Pesanan berhasil dibuat! Silakan transfer ke ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' memakai kode di bawah, lalu unggah bukti transfer.',
+            $paymentMethod === 'transfer' => 'Pesanan & bukti transfer berhasil dikirim! Menunggu verifikasi admin.',
+            default => 'Pesanan berhasil dibuat! Silakan pantau status pesanan Anda.',
+        };
+
         return redirect()->to(site_url('user/pesanan/' . $orderId))
-            ->with('success', $paymentMethod === 'qris'
-                ? 'Pesanan berhasil dibuat! Silakan pindai kode QRIS di bawah dan tekan tombol Bayar.'
-                : 'Pesanan berhasil dibuat! Silakan pantau status pesanan Anda.');
+            ->with('success', $successMsg);
+    }
+
+    public function uploadPaymentProof(int $id)
+    {
+        $orderModel = new OrderModel();
+        $orderModel->ensureTransferColumns();
+        $order = $orderModel->find($id);
+
+        if (! $order || (int) $order['user_id'] !== (int) session('user_id')) {
+            return redirect()->to(site_url('user/pesanan'))->with('error', 'Pesanan tidak ditemukan.');
+        }
+
+        if ($order['payment_method'] !== 'transfer' || $order['status'] === 'cancelled' || ($order['payment_status'] ?? 'unpaid') === 'paid') {
+            return redirect()->back()->with('error', 'Pesanan ini tidak memerlukan unggah bukti transfer.');
+        }
+
+        $proofRes = $this->saveUploadedPaymentProof(true);
+        if (! $proofRes['ok']) {
+            return redirect()->back()->with('error', $proofRes['error']);
+        }
+
+        $bankInfo = transfer_bank_info($order['transfer_bank'] ?? null);
+        $bankName = $bankInfo['name'] ?? 'Bank Tujuan';
+
+        $orderModel->update($id, [
+            'payment_proof' => $proofRes['path'],
+            'tracking_note' => 'Bukti transfer ke ' . $bankName . ' telah diunggah pelanggan, menunggu verifikasi admin.',
+        ]);
+
+        return redirect()->to(site_url('user/pesanan/' . $id))
+            ->with('success', 'Bukti transfer berhasil dikirim! Admin akan segera memverifikasi pembayaran Anda.');
+    }
+
+    /**
+     * @return array{ok: bool, path: ?string, error: ?string}
+     */
+    private function saveUploadedPaymentProof(bool $required): array
+    {
+        $file = $this->request->getFile('payment_proof');
+        if (! $file || $file->getError() === UPLOAD_ERR_NO_FILE) {
+            return $required
+                ? ['ok' => false, 'path' => null, 'error' => 'Pilih file bukti transfer terlebih dahulu (JPG/PNG/WEBP/PDF).']
+                : ['ok' => true, 'path' => null, 'error' => null];
+        }
+
+        if (! $file->isValid() || $file->hasMoved()) {
+            return ['ok' => false, 'path' => null, 'error' => 'Gagal mengunggah file bukti transfer.'];
+        }
+
+        $ext = strtolower($file->getExtension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
+            return ['ok' => false, 'path' => null, 'error' => 'Bukti transfer harus berupa gambar JPG/PNG/WEBP atau PDF.'];
+        }
+
+        $targetDir = FCPATH . 'uploads/payments';
+        if (! is_dir($targetDir)) {
+            mkdir($targetDir, 0775, true);
+        }
+
+        $newName = $file->getRandomName();
+        $file->move($targetDir, $newName);
+
+        return ['ok' => true, 'path' => 'uploads/payments/' . $newName, 'error' => null];
     }
 
     public function orders()

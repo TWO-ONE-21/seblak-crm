@@ -15,8 +15,36 @@ class OrderModel extends Model
         'invoice_code', 'user_id', 'customer_name', 'promotion_id', 'order_channel',
         'fulfillment_type', 'courier_service', 'shipping_cost', 'shipping_address',
         'tracking_note', 'payment_method', 'payment_status', 'payment_token',
+        'transfer_bank', 'transfer_code',
         'payment_proof', 'subtotal', 'discount_amount', 'total_amount', 'status',
         'paid_at', 'received_at',
+    ];
+
+    public const BANK_OPTIONS = [
+        'mandiri' => [
+            'name'    => 'Bank Mandiri',
+            'account' => '107-00-1892-4510',
+            'holder'  => 'Novia Ariyandini (Seblak Nyemil Nyempil)',
+            'va_code' => '88908',
+        ],
+        'bri' => [
+            'name'    => 'Bank BRI',
+            'account' => '0334-01-045218-50-7',
+            'holder'  => 'Novia Ariyandini (Seblak Nyemil Nyempil)',
+            'va_code' => '88902',
+        ],
+        'bca' => [
+            'name'    => 'Bank BCA',
+            'account' => '8215-4092-11',
+            'holder'  => 'Novia Ariyandini (Seblak Nyemil Nyempil)',
+            'va_code' => '88901',
+        ],
+        'seabank' => [
+            'name'    => 'SeaBank',
+            'account' => '9012-3456-7890',
+            'holder'  => 'Novia Ariyandini',
+            'va_code' => '88909',
+        ],
     ];
 
     public const STATUS_META = [
@@ -33,9 +61,43 @@ class OrderModel extends Model
         'paid'   => ['label' => 'Lunas',       'badge' => 'success'],
     ];
 
+    private static bool $transferColumnsChecked = false;
+
+    public function ensureTransferColumns(): void
+    {
+        if (self::$transferColumnsChecked) {
+            return;
+        }
+        self::$transferColumnsChecked = true;
+
+        if (! $this->db->fieldExists('transfer_bank', 'orders')) {
+            \Config\Database::forge()->addColumn('orders', [
+                'transfer_bank' => [
+                    'type'       => 'VARCHAR',
+                    'constraint' => 40,
+                    'null'       => true,
+                    'after'      => 'payment_token',
+                ],
+                'transfer_code' => [
+                    'type'       => 'VARCHAR',
+                    'constraint' => 64,
+                    'null'       => true,
+                    'after'      => 'transfer_bank',
+                ],
+            ]);
+        }
+    }
+
     public function generatePaymentToken(): string
     {
         return bin2hex(random_bytes(16));
+    }
+
+    public static function generateTransferCode(string $bankKey, string $invoiceCode): string
+    {
+        $bank   = self::BANK_OPTIONS[$bankKey] ?? self::BANK_OPTIONS['mandiri'];
+        $digits = preg_replace('/\D+/', '', $invoiceCode) ?: date('Ymd');
+        return $bank['va_code'] . substr($digits, -6) . random_int(10, 99);
     }
 
     public function generateInvoiceCode(): string
@@ -54,6 +116,7 @@ class OrderModel extends Model
 
     public function getOrdersWithDetails(array $filters = []): array
     {
+        $this->ensureTransferColumns();
         $builder = $this->db->table('orders o')
             ->select('o.*, u.username AS member_username, u.phone AS member_phone, p.code AS promo_code')
             ->join('users u', 'u.id = o.user_id', 'left')
@@ -68,11 +131,19 @@ class OrderModel extends Model
         if (! empty($filters['user_id'])) {
             $builder->where('o.user_id', (int) $filters['user_id']);
         }
+        if (! empty($filters['payment']) && $filters['payment'] === 'proof_uploaded') {
+            $builder->where('o.payment_method', 'transfer')
+                ->where('o.payment_status', 'unpaid')
+                ->where('o.status !=', 'cancelled')
+                ->where('o.payment_proof IS NOT NULL', null, false)
+                ->where('o.payment_proof !=', '');
+        }
         if (! empty($filters['search'])) {
             $s = trim($filters['search']);
             $builder->groupStart()
                 ->like('o.invoice_code', $s)
                 ->orLike('o.customer_name', $s)
+                ->orLike('o.transfer_code', $s)
                 ->groupEnd();
         }
 
@@ -82,8 +153,21 @@ class OrderModel extends Model
             ->getResultArray();
     }
 
+    public function countPendingTransferProofs(): int
+    {
+        $this->ensureTransferColumns();
+        return $this->db->table('orders')
+            ->where('payment_method', 'transfer')
+            ->where('payment_status', 'unpaid')
+            ->where('status !=', 'cancelled')
+            ->where('payment_proof IS NOT NULL', null, false)
+            ->where('payment_proof !=', '')
+            ->countAllResults();
+    }
+
     public function getOrderDetail(int $orderId): ?array
     {
+        $this->ensureTransferColumns();
         $order = $this->db->table('orders o')
             ->select('o.*, u.username AS member_username, u.email AS member_email, u.phone AS member_phone, p.code AS promo_code, p.title AS promo_title')
             ->join('users u', 'u.id = o.user_id', 'left')

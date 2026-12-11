@@ -1,6 +1,16 @@
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('content') ?>
+<?php if (($pendingTransferProofs ?? 0) > 0): ?>
+    <div class="crm-alert info" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+        <div>
+            <strong><i class="mdi mdi-bell-ring-outline"></i> Ada <?= (int) $pendingTransferProofs ?> bukti transfer menunggu verifikasi admin.</strong>
+            <span style="display:block; font-size:0.85rem;">Pelanggan sudah mengunggah bukti transfer. Segera cek mutasi &amp; konfirmasi pesanan.</span>
+        </div>
+        <a href="<?= site_url('admin/transaksi?payment=proof_uploaded') ?>" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-bank-check"></i> Cek Bukti Transfer</a>
+    </div>
+<?php endif; ?>
+
 <section class="kpi-grid">
     <article class="kpi-card">
         <div>
@@ -51,12 +61,15 @@
             <table class="crm-table">
                 <thead><tr><th>Faktur</th><th>Pelanggan</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
-                    <?php foreach ($recentOrders as $ord): $st = order_status_badge($ord['status']); ?>
+                    <?php foreach ($recentOrders as $ord): $st = order_status_badge($ord['status']); $pst = order_payment_badge($ord); ?>
                         <tr>
                             <td><strong><?= esc($ord['invoice_code']) ?></strong></td>
                             <td><?= esc($ord['customer_name'] ?? '-') ?></td>
                             <td><?= rupiah($ord['total_amount']) ?></td>
-                            <td><span class="crm-badge <?= esc($st['badge']) ?>"><?= esc($st['label']) ?></span></td>
+                            <td>
+                                <span class="crm-badge <?= esc($st['badge']) ?>"><?= esc($st['label']) ?></span>
+                                <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.2rem;"><?= esc($pst['label']) ?></span>
+                            </td>
                             <td><a href="<?= site_url('admin/transaksi/' . $ord['id']) ?>" class="btn-crm btn-crm-outline btn-crm-sm">Proses</a></td>
                         </tr>
                     <?php endforeach; ?>

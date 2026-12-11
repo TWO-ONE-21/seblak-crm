@@ -65,6 +65,40 @@ if (! function_exists('payment_method_label')) {
     }
 }
 
+if (! function_exists('transfer_bank_info')) {
+    function transfer_bank_info(?string $bankKey): ?array
+    {
+        if (! $bankKey) {
+            return null;
+        }
+        return OrderModel::BANK_OPTIONS[$bankKey] ?? null;
+    }
+}
+
+if (! function_exists('order_payment_badge')) {
+    /**
+     * Kembalikan status badge pembayaran terpadu untuk QRIS dan Transfer Bank.
+     *
+     * @return array{label: string, badge: string}
+     */
+    function order_payment_badge(array $order): array
+    {
+        $method = (string) ($order['payment_method'] ?? 'cod');
+        $status = (string) ($order['payment_status'] ?? 'unpaid');
+        $hasProof = ! empty($order['payment_proof']);
+
+        if ($status === 'paid') {
+            return ['label' => $method === 'qris' ? 'QRIS Lunas' : 'Lunas', 'badge' => 'success'];
+        }
+        if ($method === 'transfer') {
+            return $hasProof
+                ? ['label' => 'Sudah Transfer (Cek Bukti)', 'badge' => 'info']
+                : ['label' => 'Belum Transfer', 'badge' => 'warning'];
+        }
+        return payment_status_badge($status);
+    }
+}
+
 if (! function_exists('cart_summary')) {
     /**
      * Ringkas isi keranjang session menjadi item terformat, total qty, dan subtotal.

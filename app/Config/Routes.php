@@ -82,6 +82,7 @@ $routes->group('user', ['filter' => ['auth', 'role:customer']], static function 
 
     $routes->get('pesanan', 'UserController::orders');
     $routes->get('pesanan/(:num)', 'UserController::orderDetail/$1');
+    $routes->post('pesanan/bukti/(:num)', 'UserController::uploadPaymentProof/$1');
     $routes->post('pesanan/terima/(:num)', 'UserController::confirmReceived/$1');
     $routes->get('pesanan/struk/(:num)', 'ReportController::printInvoice/$1');
 

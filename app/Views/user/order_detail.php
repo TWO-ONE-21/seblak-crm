@@ -20,6 +20,7 @@ $stepIndex = match ($order['status']) {
 </div>
 
 <?= $this->include('shared/qris_box') ?>
+<?= view('shared/transfer_box', ['order' => $order, 'canUploadProof' => true]) ?>
 
 <section class="crm-card" style="margin-bottom:1.25rem;">
     <h2 class="crm-card-title">Status Pesanan <?= esc($order['invoice_code']) ?></h2>
@@ -79,9 +80,15 @@ $stepIndex = match ($order['status']) {
         <p style="margin:0.25rem 0;"><strong>Layanan:</strong> <?= $order['fulfillment_type'] === 'delivery' ? esc($order['courier_service']) : 'Ambil Sendiri' ?></p>
         <p style="margin:0.25rem 0;"><strong>Alamat:</strong> <?= esc($order['shipping_address']) ?></p>
         <p style="margin:0.25rem 0;"><strong>Metode:</strong> <?= esc(payment_method_label($order['payment_method'])) ?>
-            <?php $pst = payment_status_badge($order['payment_status'] ?? 'unpaid'); ?>
+            <?php $pst = order_payment_badge($order); ?>
             <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.35rem;"><?= esc($pst['label']) ?></span>
         </p>
+        <?php if ($order['payment_method'] === 'transfer' && ($tb = transfer_bank_info($order['transfer_bank'] ?? null))): ?>
+            <p style="margin:0.25rem 0;"><strong>Bank Tujuan:</strong> <?= esc($tb['name']) ?> (<?= esc($tb['account']) ?>)</p>
+            <?php if (! empty($order['transfer_code'])): ?>
+                <p style="margin:0.25rem 0;"><strong>Kode Transfer:</strong> <code><?= esc($order['transfer_code']) ?></code></p>
+            <?php endif; ?>
+        <?php endif; ?>
         <hr style="border:none; border-top:1px solid var(--border-color); margin:0.75rem 0;">
         <p style="margin:0.25rem 0;">Subtotal: <strong><?= rupiah($order['subtotal']) ?></strong></p>
         <p style="margin:0.25rem 0;">Diskon Promo: <strong style="color:var(--success);">-<?= rupiah($order['discount_amount']) ?></strong></p>

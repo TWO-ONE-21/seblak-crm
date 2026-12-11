@@ -62,4 +62,52 @@ final class CartHelperTest extends CIUnitTestCase
         $url = asset_url('assets/css/crm-theme.css');
         $this->assertMatchesRegularExpression('/assets\/css\/crm-theme\.css\?v=\d+$/', $url);
     }
+
+    public function testGenerateTransferCodeUsesBankPrefixAndInvoiceDigits(): void
+    {
+        $codeMandiri = \App\Models\OrderModel::generateTransferCode('mandiri', 'INV-20261211-0042');
+        $this->assertStringStartsWith('88908', $codeMandiri);
+        $this->assertMatchesRegularExpression('/^88908\d{8}$/', $codeMandiri);
+
+        $codeFallback = \App\Models\OrderModel::generateTransferCode('unknown-bank', 'INV-20261211-0007');
+        $this->assertStringStartsWith('88908', $codeFallback);
+        $this->assertMatchesRegularExpression('/^88908\d{8}$/', $codeFallback);
+
+        $bri = transfer_bank_info('bri');
+        $this->assertSame('Bank BRI', $bri['name']);
+    }
+
+    public function testOrderPaymentBadgeReflectsTransferAndQrisStates(): void
+    {
+        $unpaid = order_payment_badge([
+            'payment_method' => 'transfer',
+            'payment_status' => 'unpaid',
+            'payment_proof'  => null,
+        ]);
+        $this->assertSame('Belum Transfer', $unpaid['label']);
+        $this->assertSame('warning', $unpaid['badge']);
+
+        $uploaded = order_payment_badge([
+            'payment_method' => 'transfer',
+            'payment_status' => 'unpaid',
+            'payment_proof'  => 'assets/uploads/proofs/test.png',
+        ]);
+        $this->assertSame('Sudah Transfer (Cek Bukti)', $uploaded['label']);
+        $this->assertSame('info', $uploaded['badge']);
+
+        $paid = order_payment_badge([
+            'payment_method' => 'transfer',
+            'payment_status' => 'paid',
+            'payment_proof'  => 'assets/uploads/proofs/test.png',
+        ]);
+        $this->assertSame('Lunas', $paid['label']);
+        $this->assertSame('success', $paid['badge']);
+
+        $qrisPaid = order_payment_badge([
+            'payment_method' => 'qris',
+            'payment_status' => 'paid',
+        ]);
+        $this->assertSame('QRIS Lunas', $qrisPaid['label']);
+        $this->assertSame('success', $qrisPaid['badge']);
+    }
 }

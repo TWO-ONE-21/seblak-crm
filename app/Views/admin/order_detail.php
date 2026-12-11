@@ -11,6 +11,7 @@
 </div>
 
 <?= $this->include('shared/qris_box') ?>
+<?= view('shared/transfer_box', ['order' => $order, 'canUploadProof' => false]) ?>
 
 <div class="split-2" style="margin-bottom:1.25rem;">
     <section class="crm-card">
@@ -20,10 +21,18 @@
         <p style="margin:0.25rem 0;"><strong>Layanan:</strong> <?= $order['fulfillment_type'] === 'delivery' ? 'Antar Lokal' : 'Ambil Sendiri' ?> <?= $order['courier_service'] ? '— ' . esc($order['courier_service']) : '' ?></p>
         <p style="margin:0.25rem 0;"><strong>Alamat:</strong> <?= esc($order['shipping_address'] ?: '-') ?></p>
         <p style="margin:0.25rem 0;"><strong>Pembayaran:</strong> <?= esc(payment_method_label($order['payment_method'])) ?>
-            <?php $pst = payment_status_badge($order['payment_status'] ?? 'unpaid'); ?>
+            <?php $pst = order_payment_badge($order); ?>
             <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin:0 0.35rem;"><?= esc($pst['label']) ?></span>
             &bull; <strong>Total:</strong> <?= rupiah($order['total_amount']) ?>
         </p>
+        <?php if ($order['payment_method'] === 'transfer'): $bankInfo = transfer_bank_info($order['transfer_bank'] ?? null); ?>
+            <p style="margin:0.25rem 0;">
+                <strong>Bank Tujuan:</strong> <?= esc($bankInfo['name']) ?> (<?= esc($bankInfo['account']) ?>)
+                <?php if (! empty($order['transfer_code'])): ?>
+                    &bull; <strong>Kode Transfer:</strong> <code><?= esc($order['transfer_code']) ?></code>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
         <?php if (! empty($order['payment_proof'])): ?>
             <p style="margin-top:0.6rem;">
                 <a href="<?= base_url($order['payment_proof']) ?>" target="_blank" class="btn-crm btn-crm-outline btn-crm-sm"><i class="mdi mdi-image-outline"></i> Cek Bukti Transfer</a>

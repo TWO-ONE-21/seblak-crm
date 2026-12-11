@@ -34,10 +34,17 @@
                                 <small style="display:block; color:var(--text-muted);"><?= esc($ord['tracking_note'] ?: '-') ?></small>
                             </td>
                             <td><strong><?= rupiah($ord['total_amount']) ?></strong></td>
-                            <td><span class="crm-badge <?= esc($st['badge']) ?>"><?= esc($st['label']) ?></span></td>
+                            <td>
+                                <span class="crm-badge <?= esc($st['badge']) ?>"><?= esc($st['label']) ?></span>
+                                <?php if (in_array($ord['payment_method'], ['qris', 'transfer'], true) && $ord['status'] !== 'cancelled'): $pst = order_payment_badge($ord); ?>
+                                    <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-top:0.25rem;"><?= esc($pst['label']) ?></span>
+                                <?php endif; ?>
+                            </td>
                             <td style="white-space:nowrap;">
                                 <?php if ($ord['payment_method'] === 'qris' && ($ord['payment_status'] ?? 'unpaid') === 'unpaid' && $ord['status'] !== 'cancelled'): ?>
                                     <a href="<?= site_url('user/pesanan/' . $ord['id']) ?>" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-qrcode-scan"></i> Bayar QRIS</a>
+                                <?php elseif ($ord['payment_method'] === 'transfer' && ($ord['payment_status'] ?? 'unpaid') === 'unpaid' && empty($ord['payment_proof']) && $ord['status'] !== 'cancelled'): ?>
+                                    <a href="<?= site_url('user/pesanan/' . $ord['id']) ?>" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-bank-transfer"></i> Bayar / Upload Bukti</a>
                                 <?php else: ?>
                                     <a href="<?= site_url('user/pesanan/' . $ord['id']) ?>" class="btn-crm btn-crm-outline btn-crm-sm">Lacak</a>
                                 <?php endif; ?>

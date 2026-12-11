@@ -21,9 +21,17 @@
     <section class="crm-card">
         <h2 class="crm-card-title" style="margin-bottom:0.75rem;">Ringkasan Pembayaran</h2>
         <p style="margin:0.25rem 0;"><strong>Metode:</strong> <?= esc(payment_method_label($order['payment_method'])) ?>
-            <?php $pst = payment_status_badge($order['payment_status'] ?? 'unpaid'); ?>
+            <?php $pst = order_payment_badge($order); ?>
             <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.35rem;"><?= esc($pst['label']) ?></span>
         </p>
+        <?php if ($order['payment_method'] === 'transfer'): $bankInfo = transfer_bank_info($order['transfer_bank'] ?? null); ?>
+            <p style="margin:0.25rem 0;">
+                <strong>Bank Tujuan:</strong> <?= esc($bankInfo['name']) ?> (<?= esc($bankInfo['account']) ?>)
+                <?php if (! empty($order['transfer_code'])): ?>
+                    &bull; <strong>Kode Transfer:</strong> <code><?= esc($order['transfer_code']) ?></code>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
         <p style="margin:0.25rem 0;"><strong>Subtotal:</strong> <?= rupiah($order['subtotal']) ?></p>
         <p style="margin:0.25rem 0;"><strong>Diskon Promo:</strong> -<?= rupiah($order['discount_amount']) ?> <?= $order['promo_code'] ? '(' . esc($order['promo_code']) . ')' : '' ?></p>
         <p style="margin:0.25rem 0;"><strong>Ongkir:</strong> <?= rupiah($order['shipping_cost']) ?></p>
