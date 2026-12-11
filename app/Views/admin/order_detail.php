@@ -26,12 +26,16 @@
             &bull; <strong>Total:</strong> <?= rupiah($order['total_amount']) ?>
         </p>
         <?php if ($order['payment_method'] === 'transfer'): $bankInfo = transfer_bank_info($order['transfer_bank'] ?? null); ?>
-            <p style="margin:0.25rem 0;">
-                <strong>Bank Tujuan:</strong> <?= esc($bankInfo['name']) ?> (<?= esc($bankInfo['account']) ?>)
-                <?php if (! empty($order['transfer_code'])): ?>
-                    &bull; <strong>Kode Transfer:</strong> <code><?= esc($order['transfer_code']) ?></code>
-                <?php endif; ?>
-            </p>
+            <?php if ($bankInfo !== null || ! empty($order['transfer_code'])): ?>
+                <p style="margin:0.25rem 0;">
+                    <?php if ($bankInfo !== null): ?>
+                        <strong>Bank Tujuan:</strong> <?= esc($bankInfo['name']) ?> (<?= esc($bankInfo['account']) ?>)
+                    <?php endif; ?>
+                    <?php if (! empty($order['transfer_code'])): ?>
+                        <?= $bankInfo !== null ? '&bull;' : '' ?> <strong>Kode Transfer:</strong> <code><?= esc($order['transfer_code']) ?></code>
+                    <?php endif; ?>
+                </p>
+            <?php endif; ?>
         <?php endif; ?>
         <?php if (! empty($order['payment_proof'])): ?>
             <p style="margin-top:0.6rem;">
