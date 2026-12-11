@@ -75,7 +75,7 @@
                         <input type="radio" name="payment_method" value="qris" onchange="togglePayment()"> QRIS (Scan QR)
                     </label>
                     <label style="display:inline-flex; align-items:center; gap:0.4rem;">
-                        <input type="radio" name="payment_method" value="transfer" onchange="togglePayment()"> Transfer Manual (+ Bukti Bayar)
+                        <input type="radio" name="payment_method" value="transfer" onchange="togglePayment()"> Transfer Bank
                     </label>
                 </div>
 
@@ -98,15 +98,13 @@
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div id="transfer-bank-preview" style="padding:0.75rem; border-radius:8px; background:var(--bg-surface); border:1px dashed var(--border-color); margin-bottom:0.75rem; font-size:0.84rem;">
+                    <div id="transfer-bank-preview" style="padding:0.75rem; border-radius:8px; background:var(--bg-surface); border:1px dashed var(--border-color); font-size:0.84rem;">
                         <div><strong id="tb-name">Bank Mandiri</strong> &bull; No. Rek: <strong id="tb-account">107-00-1892-4510</strong></div>
                         <div style="color:var(--text-muted); margin-top:0.15rem;">a.n. <span id="tb-holder">Novia Ariyandini (Seblak Nyemil Nyempil)</span></div>
                         <div style="color:var(--brand); font-size:0.78rem; margin-top:0.3rem;">
-                            <i class="mdi mdi-information-outline"></i> Kode transfer unik (<span id="tb-va">88908</span>...) akan muncul otomatis setelah Anda klik <strong>Buat Pesanan Sekarang</strong>.
+                            <i class="mdi mdi-information-outline"></i> Kode transfer unik (<span id="tb-va">88908</span>...) dan form unggah bukti akan muncul setelah Anda klik <strong>Buat Pesanan Sekarang</strong>.
                         </div>
                     </div>
-                    <label class="crm-label" for="payment_proof">Unggah Bukti Transfer (Opsional — bisa menyusul setelah buat pesanan)</label>
-                    <input type="file" id="payment_proof" name="payment_proof" class="crm-input" accept="image/*,.pdf">
                 </div>
             </div>
 
