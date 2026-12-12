@@ -99,6 +99,24 @@ $loyaltyLabel = $kpis['retention_rate'] >= 65 ? 'Retensi Tinggi' : ($kpis['reten
         </div>
         <span class="kpi-icon warning" aria-hidden="true"><i class="mdi mdi-bullhorn-outline"></i></span>
     </article>
+
+    <article class="kpi-card">
+        <div>
+            <div class="kpi-label">9. Keranjang Belum Checkout</div>
+            <div class="kpi-value"><?= (int) ($activeCartCount ?? 0) ?> Pelanggan</div>
+            <div class="kpi-sub"><a href="<?= site_url('owner/keranjang') ?>">Pantau Data Keranjang</a></div>
+        </div>
+        <span class="kpi-icon warning" aria-hidden="true"><i class="mdi mdi-cart-heart"></i></span>
+    </article>
+
+    <article class="kpi-card">
+        <div>
+            <div class="kpi-label">10. Rating Kepuasan CRM</div>
+            <div class="kpi-value"><?= number_format((float) ($ratingSummary['avg_rating'] ?? 0), 1, ',', '.') ?> / 5,0</div>
+            <div class="kpi-sub"><?= (int) ($ratingSummary['total_reviews'] ?? 0) ?> ulasan pelanggan</div>
+        </div>
+        <span class="kpi-icon success" aria-hidden="true"><i class="mdi mdi-star-circle-outline"></i></span>
+    </article>
 </section>
 
 <section class="charts-grid" aria-label="Visualisasi Tren dan Segmen RFM">
@@ -158,6 +176,12 @@ $loyaltyLabel = $kpis['retention_rate'] >= 65 ? 'Retensi Tinggi' : ($kpis['reten
         </table>
     </div>
 </section>
+
+<?= view('shared/recent_reviews_card', [
+    'baseRoute'     => 'owner',
+    'ratingSummary' => $ratingSummary ?? ['avg_rating' => 0, 'total_reviews' => 0],
+    'recentReviews' => $recentReviews ?? [],
+]) ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>

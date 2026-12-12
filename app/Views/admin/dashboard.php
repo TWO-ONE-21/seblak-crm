@@ -41,6 +41,24 @@
 
     <article class="kpi-card">
         <div>
+            <div class="kpi-label">Keranjang Belum Checkout</div>
+            <div class="kpi-value"><?= (int) ($activeCartCount ?? 0) ?> Pelanggan</div>
+            <div class="kpi-sub"><a href="<?= site_url('admin/keranjang') ?>">Lihat Data Keranjang</a></div>
+        </div>
+        <span class="kpi-icon warning"><i class="mdi mdi-cart-heart"></i></span>
+    </article>
+
+    <article class="kpi-card">
+        <div>
+            <div class="kpi-label">Rating CRM Toko</div>
+            <div class="kpi-value"><?= number_format((float) ($ratingSummary['avg_rating'] ?? 0), 1, ',', '.') ?> / 5,0</div>
+            <div class="kpi-sub"><?= (int) ($ratingSummary['total_reviews'] ?? 0) ?> ulasan masuk</div>
+        </div>
+        <span class="kpi-icon info"><i class="mdi mdi-star-circle-outline"></i></span>
+    </article>
+
+    <article class="kpi-card">
+        <div>
             <div class="kpi-label">Aksi Cepat Kasir</div>
             <div class="kpi-value" style="font-size:1rem; margin-top:0.25rem;">
                 <a href="<?= site_url('admin/kasir') ?>" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-point-of-sale"></i> Buka Kasir Langsung</a>
@@ -103,4 +121,10 @@
         <?php endif; ?>
     </section>
 </div>
+
+<?= view('shared/recent_reviews_card', [
+    'baseRoute'     => 'admin',
+    'ratingSummary' => $ratingSummary ?? ['avg_rating' => 0, 'total_reviews' => 0],
+    'recentReviews' => $recentReviews ?? [],
+]) ?>
 <?= $this->endSection() ?>

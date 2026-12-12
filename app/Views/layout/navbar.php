@@ -113,6 +113,43 @@ $cartCountText = $cartSummary['count'] > 99 ? '99+' : (string) $cartSummary['cou
             <div class="cart-toast" id="crm-cart-toast" role="status" aria-live="polite" hidden></div>
         <?php endif; ?>
 
+        <?php if ($isLoggedIn): ?>
+            <div class="nav-notif-wrap"
+                 id="nav-notif-wrap"
+                 data-user-key="<?= esc($role . '_' . (int) session('user_id')) ?>"
+                 data-poll-url="<?= site_url('notif/poll') ?>"
+                 data-read-base="<?= site_url('notif/baca') ?>"
+                 data-read-all-url="<?= site_url('notif/baca-semua') ?>">
+                <button type="button"
+                        class="nav-notif-btn"
+                        id="nav-notif-btn"
+                        aria-expanded="false"
+                        aria-controls="nav-notif-popover"
+                        aria-label="Buka notifikasi"
+                        title="Notifikasi">
+                    <span class="nav-cart-icon-box">
+                        <i class="mdi mdi-bell-outline" aria-hidden="true"></i>
+                        <span class="nav-cart-badge is-hidden" id="nav-notif-badge">0</span>
+                    </span>
+                </button>
+                <div class="nav-notif-popover" id="nav-notif-popover" role="region" aria-label="Daftar Notifikasi" hidden>
+                    <div class="nav-cart-head">
+                        <div class="nav-cart-head-title">
+                            <i class="mdi mdi-bell-ring-outline" aria-hidden="true"></i>
+                            <span>Notifikasi</span>
+                        </div>
+                        <button type="button" class="nav-cart-clear-btn is-hidden" id="nav-notif-read-all">
+                            Tandai Dibaca
+                        </button>
+                    </div>
+                    <div class="nav-notif-body" id="nav-notif-body">
+                        <div class="nav-notif-empty">Belum ada notifikasi baru.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="crm-notif-toast" id="crm-notif-toast" role="status" aria-live="polite" hidden></div>
+        <?php endif; ?>
+
         <button type="button" class="btn-crm btn-crm-outline btn-crm-sm" id="theme-toggle-btn" aria-label="Switch color theme">
             <i class="mdi mdi-weather-night" aria-hidden="true"></i>
             <span class="theme-label">Dark</span>

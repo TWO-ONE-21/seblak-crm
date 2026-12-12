@@ -110,4 +110,13 @@ final class CartHelperTest extends CIUnitTestCase
         $this->assertSame('QRIS Lunas', $qrisPaid['label']);
         $this->assertSame('success', $qrisPaid['badge']);
     }
+
+    public function testNonMemberPromoSegmentEligibilityRules(): void
+    {
+        $this->assertTrue(\App\Models\PromotionModel::isCustomerEligibleForSegment('all', 'loyal', false));
+        $this->assertTrue(\App\Models\PromotionModel::isCustomerEligibleForSegment('non_member', 'non_member', false));
+        $this->assertTrue(\App\Models\PromotionModel::isCustomerEligibleForSegment('non_member', 'lost', true));
+        $this->assertFalse(\App\Models\PromotionModel::isCustomerEligibleForSegment('non_member', 'loyal', false));
+        $this->assertFalse(\App\Models\PromotionModel::isCustomerEligibleForSegment('champions', 'loyal', false));
+    }
 }

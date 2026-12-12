@@ -26,18 +26,22 @@ class UserController extends BaseController
         $rfm        = $isCustomer
             ? (new RfmAnalyticsModel())->getCustomerRfmByUserId((int) session('user_id'))
             : null;
-        $segmentKey = $rfm['segment_key'] ?? 'all';
+        $segmentKey          = $rfm['segment_key'] ?? 'all';
+        $isNonMemberEligible = ! $isCustomer || ((int) ($rfm['frequency'] ?? 0) === 0);
+        $ratingModel         = new \App\Models\OrderRatingModel();
 
         return view('user/catalog', [
-            'title'      => 'Katalog Menu - Seblak Nyemil Nyempil',
-            'pageTitle'  => 'Katalog Menu & Pemesanan Daring',
-            'products'   => (new ProductModel())->getCatalog($category, $keyword, true),
-            'categories' => ProductModel::CATEGORY_LABELS,
-            'category'   => $category,
-            'keyword'    => $keyword,
-            'rfm'        => $rfm,
-            'promos'     => (new PromotionModel())->getEligiblePromosForSegment($segmentKey),
-            'cart'       => session()->get('cart') ?? [],
+            'title'          => 'Katalog Menu - Seblak Nyemil Nyempil',
+            'pageTitle'      => 'Katalog Menu & Pemesanan Daring',
+            'products'       => (new ProductModel())->getCatalog($category, $keyword, true),
+            'categories'     => ProductModel::CATEGORY_LABELS,
+            'category'       => $category,
+            'keyword'        => $keyword,
+            'rfm'            => $rfm,
+            'promos'         => (new PromotionModel())->getEligiblePromosForSegment($segmentKey, null, $isNonMemberEligible),
+            'cart'           => session()->get('cart') ?? [],
+            'ratingSummary'  => $ratingModel->getStoreSummary(),
+            'productRatings' => $ratingModel->getProductRatingStats(),
         ]);
     }
 
@@ -173,6 +177,10 @@ class UserController extends BaseController
         int $statusCode = 200,
         ?string $redirectUrl = null
     ) {
+        if ($ok && session('is_logged_in') && session('user_role') === 'customer') {
+            (new \App\Models\CustomerCartModel())->syncUserCart((int) session('user_id'), session()->get('cart') ?? []);
+        }
+
         $wantsJson = $this->request->isAJAX()
             || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
 
@@ -208,7 +216,7 @@ class UserController extends BaseController
             'subtotal'       => $subtotal,
             'user'           => (new UserModel())->find($userId),
             'rfm'            => $rfm,
-            'promos'         => (new PromotionModel())->getEligiblePromosForSegment($rfm['segment_key']),
+            'promos'         => (new PromotionModel())->getEligiblePromosForSegment($rfm['segment_key'], null, (int) $rfm['frequency'] === 0),
             'store'          => (new StoreProfileModel())->getProfile(),
             'courierOptions' => self::COURIER_OPTIONS,
             'bankOptions'    => OrderModel::BANK_OPTIONS,
@@ -220,7 +228,7 @@ class UserController extends BaseController
         $code     = (string) $this->request->getPost('promo_code');
         $subtotal = (int) $this->request->getPost('subtotal');
         $rfm      = (new RfmAnalyticsModel())->getCustomerRfmByUserId((int) session('user_id'));
-        $res      = (new PromotionModel())->validatePromoForCustomer($code, $subtotal, $rfm['segment_key']);
+        $res      = (new PromotionModel())->validatePromoForCustomer($code, $subtotal, $rfm['segment_key'], null, (int) $rfm['frequency'] === 0);
 
         return $this->response->setJSON([
             'valid'    => $res['valid'],
@@ -275,7 +283,7 @@ class UserController extends BaseController
         $discount    = 0;
         if ($promoCode !== '') {
             $rfm   = (new RfmAnalyticsModel())->getCustomerRfmByUserId($userId);
-            $check = (new PromotionModel())->validatePromoForCustomer($promoCode, $subtotal, $rfm['segment_key']);
+            $check = (new PromotionModel())->validatePromoForCustomer($promoCode, $subtotal, $rfm['segment_key'], null, (int) $rfm['frequency'] === 0);
             if (! $check['valid']) {
                 return redirect()->back()->withInput()->with('error', $check['message']);
             }
@@ -348,6 +356,20 @@ class UserController extends BaseController
         }
 
         session()->remove('cart');
+        if ($userId > 0) {
+            (new \App\Models\CustomerCartModel())->clearUserCart($userId);
+        }
+
+        $notif      = new \App\Models\NotificationModel();
+        $custLabel  = $user['name'] ?? session('user_name') ?? 'Pelanggan';
+        $totalFmt   = rupiah(max(0, $subtotal - $discount) + $shippingCost);
+        $notifTitle = ($paymentMethod === 'transfer' && $paymentProof !== null)
+            ? 'Pesanan + Bukti Transfer Baru'
+            : 'Pesanan Daring Baru ' . $invoiceCode;
+        $notifMsg = $custLabel . ' membuat pesanan ' . $invoiceCode . ' (' . $totalFmt . ').';
+        $notif->pushForRole('admin', $notifTitle, $notifMsg, 'admin/transaksi/' . $orderId, ($paymentMethod === 'transfer' && $paymentProof !== null) ? 'warning' : 'info');
+        $notif->pushForRole('owner', $notifTitle, $notifMsg, 'owner/transaksi/' . $orderId, 'info');
+        $notif->pushForUser($userId, 'Pesanan ' . $invoiceCode . ' Berhasil Dibuat', $trackingNote, 'user/pesanan/' . $orderId, 'success');
 
         $successMsg = match (true) {
             $paymentMethod === 'qris' => 'Pesanan berhasil dibuat! Silakan pindai kode QRIS di bawah dan tekan tombol Bayar.',
@@ -387,6 +409,12 @@ class UserController extends BaseController
             'tracking_note' => 'Bukti transfer ke ' . $bankName . ' telah diunggah pelanggan, menunggu verifikasi admin.',
         ]);
 
+        $notif = new \App\Models\NotificationModel();
+        $msg   = 'Pelanggan mengunggah bukti transfer ke ' . $bankName . ' untuk faktur ' . $order['invoice_code'] . '.';
+        $notif->pushForRole('admin', 'Bukti Transfer Masuk', $msg, 'admin/transaksi/' . $id, 'warning');
+        $notif->pushForRole('owner', 'Bukti Transfer Masuk', $msg, 'owner/transaksi/' . $id, 'info');
+        $notif->pushForUser((int) session('user_id'), 'Bukti Transfer Terkirim', 'Bukti pembayaran untuk ' . $order['invoice_code'] . ' sedang dicek admin.', 'user/pesanan/' . $id, 'success');
+
         return redirect()->to(site_url('user/pesanan/' . $id))
             ->with('success', 'Bukti transfer berhasil dikirim! Admin akan segera memverifikasi pembayaran Anda.');
     }
@@ -425,10 +453,23 @@ class UserController extends BaseController
 
     public function orders()
     {
+        $userId     = (int) session('user_id');
+        $orders     = (new OrderModel())->getCustomerOrders($userId);
+        $ratingRows = [];
+        if (! empty($orders)) {
+            $ratingModel = new \App\Models\OrderRatingModel();
+            $ratingModel->ensureTable();
+            $rows = $ratingModel->where('user_id', $userId)->findAll();
+            foreach ($rows as $r) {
+                $ratingRows[(int) $r['order_id']] = $r;
+            }
+        }
+
         return view('user/orders', [
-            'title'     => 'Pesanan Saya - Seblak Nyemil Nyempil',
-            'pageTitle' => 'Pesanan Saya & Pelacakan Status',
-            'orders'    => (new OrderModel())->getCustomerOrders((int) session('user_id')),
+            'title'      => 'Pesanan Saya - Seblak Nyemil Nyempil',
+            'pageTitle'  => 'Pesanan Saya & Pelacakan Status',
+            'orders'     => $orders,
+            'ratingsMap' => $ratingRows,
         ]);
     }
 
@@ -443,7 +484,49 @@ class UserController extends BaseController
             'title'     => 'Lacak Pesanan ' . $order['invoice_code'],
             'pageTitle' => 'Detail & Pelacakan Pesanan',
             'order'     => $order,
+            'rating'    => (new \App\Models\OrderRatingModel())->findByOrderId($id),
         ]);
+    }
+
+    public function submitRating(int $id)
+    {
+        $userId = (int) session('user_id');
+        $order  = (new OrderModel())->find($id);
+        if (! $order || (int) $order['user_id'] !== $userId) {
+            return redirect()->to(site_url('user/pesanan'))->with('error', 'Pesanan tidak ditemukan.');
+        }
+
+        if ($order['status'] !== 'completed') {
+            return redirect()->back()->with('error', 'Rating hanya dapat diberikan setelah pesanan selesai diterima.');
+        }
+
+        $ratingModel = new \App\Models\OrderRatingModel();
+        if ($ratingModel->findByOrderId($id) !== null) {
+            return redirect()->back()->with('info', 'Anda sudah memberikan penilaian untuk pesanan ini.');
+        }
+
+        $stars  = (int) $this->request->getPost('rating');
+        $review = trim((string) $this->request->getPost('review_text'));
+        if ($stars < 1 || $stars > 5) {
+            return redirect()->back()->withInput()->with('error', 'Pilih nilai rating antara 1 sampai 5 bintang.');
+        }
+
+        $ratingModel->insert([
+            'order_id'    => $id,
+            'user_id'     => $userId,
+            'rating'      => $stars,
+            'review_text' => $review !== '' ? $review : null,
+            'created_at'  => date('Y-m-d H:i:s'),
+        ]);
+
+        $notif    = new \App\Models\NotificationModel();
+        $custName = session('user_name') ?? 'Pelanggan';
+        $msg      = $custName . ' memberi rating ' . $stars . '/5 untuk pesanan ' . $order['invoice_code'] . '.';
+        $notif->pushForRole('admin', 'Rating Baru Diterima', $msg, 'admin/transaksi/' . $id, 'success');
+        $notif->pushForRole('owner', 'Rating Baru Diterima', $msg, 'owner/transaksi/' . $id, 'success');
+
+        return redirect()->to(site_url('user/pesanan/' . $id))
+            ->with('success', 'Terima kasih! Rating ' . $stars . ' bintang Anda berhasil tersimpan.');
     }
 
     public function confirmReceived(int $id)
@@ -484,7 +567,7 @@ class UserController extends BaseController
             'title'          => 'Promo Tersedia - Seblak Nyemil Nyempil',
             'pageTitle'      => 'Promo & Keuntungan Member RFM',
             'rfm'            => $rfm,
-            'eligiblePromos' => $promoModel->getEligiblePromosForSegment($rfm['segment_key']),
+            'eligiblePromos' => $promoModel->getEligiblePromosForSegment($rfm['segment_key'], null, (int) $rfm['frequency'] === 0),
             'allPromos'      => $promoModel->getActivePromos(),
             'segmentLabels'  => PromotionModel::SEGMENT_LABELS,
         ]);

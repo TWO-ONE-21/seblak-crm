@@ -18,14 +18,18 @@ class OwnerController extends BaseController
         $periode   = (string) ($this->request->getGet('periode') ?? 'all');
         $analytics = new RfmAnalyticsModel();
         $data      = $analytics->getOwnerDashboardData($periode === 'all' ? null : $periode);
-        $store     = (new StoreProfileModel())->getProfile();
+        $store       = (new StoreProfileModel())->getProfile();
+        $ratingModel = new \App\Models\OrderRatingModel();
 
         return view('owner/dashboard', [
-            'title'     => 'Dashboard Analitik Pemilik - ' . $store['store_name'],
-            'pageTitle' => 'Dashboard Analitik Pemilik',
-            'periode'   => $periode,
-            'store'     => $store,
-            'dashboard' => $data,
+            'title'           => 'Dashboard Analitik Pemilik - ' . $store['store_name'],
+            'pageTitle'       => 'Dashboard Analitik Pemilik',
+            'periode'         => $periode,
+            'store'           => $store,
+            'dashboard'       => $data,
+            'activeCartCount' => (new \App\Models\CustomerCartModel())->countActiveCarts(),
+            'ratingSummary'   => $ratingModel->getStoreSummary(),
+            'recentReviews'   => $ratingModel->getRecentReviews(5),
         ]);
     }
 
@@ -66,6 +70,16 @@ class OwnerController extends BaseController
             'customer'  => $customer,
             'rfm'       => (new RfmAnalyticsModel())->getCustomerRfmByUserId($id),
             'orders'    => (new OrderModel())->getCustomerOrders($id),
+        ]);
+    }
+
+    public function carts()
+    {
+        return view('shared/abandoned_carts', [
+            'title'     => 'Data Keranjang - Owner',
+            'pageTitle' => 'Data Keranjang Belum Checkout',
+            'baseRoute' => 'owner',
+            'carts'     => (new \App\Models\CustomerCartModel())->getActiveCartsWithCustomers(),
         ]);
     }
 
@@ -142,90 +156,39 @@ class OwnerController extends BaseController
 
     public function promotions()
     {
+        $promoModel = new PromotionModel();
+        $promoModel->ensureNonMemberSupport();
+
         return view('owner/promotions', [
             'title'         => 'Kampanye & Promo CRM - Owner',
             'pageTitle'     => 'Kampanye & Promo Tersegmentasi RFM',
-            'promotions'    => (new PromotionModel())->getPromoUsageStats(),
+            'promotions'    => $promoModel->getPromoUsageStats(),
             'segmentLabels' => PromotionModel::SEGMENT_LABELS,
         ]);
     }
 
     public function savePromo()
     {
-        return $this->persistPromo(null);
+        $res = (new \App\Libraries\PromotionCrudService())->savePromo($this->request, null);
+        return redirect()->to(site_url('owner/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
     public function updatePromo(int $id)
     {
-        return $this->persistPromo($id);
-    }
-
-    private function persistPromo(?int $id)
-    {
-        $codeRule = $id
-            ? "required|alpha_numeric|min_length[3]|max_length[40]|is_unique[promotions.code,id,{$id}]"
-            : 'required|alpha_numeric|min_length[3]|max_length[40]|is_unique[promotions.code]';
-
-        $rules = [
-            'code'           => $codeRule,
-            'title'          => 'required|min_length[3]|max_length[150]',
-            'discount_type'  => 'required|in_list[percent,fixed]',
-            'discount_value' => 'required|integer|greater_than[0]',
-            'min_purchase'   => 'required|integer|greater_than_equal_to[0]',
-            'target_segment' => 'required|in_list[all,champions,loyal,potential,at_risk,lost]',
-            'start_date'     => 'required|valid_date',
-            'end_date'       => 'required|valid_date',
-        ];
-
-        if (! $this->validate($rules)) {
-            return redirect()->to(site_url('owner/promo'))
-                ->with('error', implode(' ', $this->validator->getErrors()));
-        }
-
-        $payload = [
-            'code'           => strtoupper(trim((string) $this->request->getPost('code'))),
-            'title'          => trim((string) $this->request->getPost('title')),
-            'description'    => trim((string) $this->request->getPost('description')),
-            'discount_type'  => (string) $this->request->getPost('discount_type'),
-            'discount_value' => (int) $this->request->getPost('discount_value'),
-            'min_purchase'   => (int) $this->request->getPost('min_purchase'),
-            'target_segment' => (string) $this->request->getPost('target_segment'),
-            'start_date'     => (string) $this->request->getPost('start_date'),
-            'end_date'       => (string) $this->request->getPost('end_date'),
-            'is_active'      => $this->request->getPost('is_active') ? 1 : 0,
-        ];
-
-        $model = new PromotionModel();
-        if ($id) {
-            $model->update($id, $payload);
-            return redirect()->to(site_url('owner/promo'))->with('success', 'Kampanye promo berhasil diperbarui.');
-        }
-
-        $model->insert($payload);
-        return redirect()->to(site_url('owner/promo'))->with('success', 'Kampanye promo baru berhasil diterbitkan.');
+        $res = (new \App\Libraries\PromotionCrudService())->savePromo($this->request, $id);
+        return redirect()->to(site_url('owner/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
     public function togglePromo(int $id)
     {
-        $model = new PromotionModel();
-        $promo = $model->find($id);
-        if (! $promo) {
-            return redirect()->to(site_url('owner/promo'))->with('error', 'Promo tidak ditemukan.');
-        }
-        $model->update($id, ['is_active' => ((int) $promo['is_active'] === 1) ? 0 : 1]);
-        return redirect()->to(site_url('owner/promo'))->with('success', 'Status aktif promo berhasil diubah.');
+        $res = (new \App\Libraries\PromotionCrudService())->togglePromo($id);
+        return redirect()->to(site_url('owner/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
     public function deletePromo(int $id)
     {
-        $model = new PromotionModel();
-        $used  = db_connect()->table('orders')->where('promotion_id', $id)->countAllResults();
-        if ($used > 0) {
-            $model->update($id, ['is_active' => 0]);
-            return redirect()->to(site_url('owner/promo'))->with('success', 'Promo sudah pernah dipakai transaksi sehingga dinonaktifkan.');
-        }
-        $model->delete($id);
-        return redirect()->to(site_url('owner/promo'))->with('success', 'Promo berhasil dihapus.');
+        $res = (new \App\Libraries\PromotionCrudService())->deletePromo($id);
+        return redirect()->to(site_url('owner/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
     public function storeProfile()

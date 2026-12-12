@@ -12,6 +12,11 @@
                 <i class="mdi mdi-account-outline"></i> Mode Tamu &bull; Login untuk Voucher Member
             </a>
         <?php endif; ?>
+        <?php if (! empty($ratingSummary['total_reviews'])): ?>
+            <span class="crm-badge warning" title="Rata-rata penilaian pelanggan">
+                <i class="mdi mdi-star"></i> <?= number_format((float) $ratingSummary['avg_rating'], 1, ',', '.') ?> (<?= (int) $ratingSummary['total_reviews'] ?> ulasan)
+            </span>
+        <?php endif; ?>
         <?php foreach (array_slice($promos, 0, 2) as $pr): ?>
             <button type="button" class="crm-badge info" style="border:none; cursor:pointer;" data-copy-code="<?= esc($pr['code']) ?>" title="Klik untuk salin kode voucher <?= esc($pr['code']) ?>">
                 <i class="mdi mdi-ticket-percent-outline"></i>
@@ -54,7 +59,12 @@
                 <div class="product-body">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
                         <span class="crm-badge secondary" style="font-size:0.68rem;"><?= esc($categories[$p['category']] ?? $p['category']) ?></span>
-                        <small style="color:var(--text-muted);">Stok: <?= (int) $p['stock'] ?></small>
+                        <div style="display:flex; align-items:center; gap:0.45rem;">
+                            <?php $pRate = $productRatings[(int) $p['id']] ?? null; if ($pRate): ?>
+                                <small style="color:#d97706; font-weight:700;"><i class="mdi mdi-star"></i> <?= number_format((float) $pRate['avg_rating'], 1, '.', '') ?> (<?= (int) $pRate['review_count'] ?>)</small>
+                            <?php endif; ?>
+                            <small style="color:var(--text-muted);">Stok: <?= (int) $p['stock'] ?></small>
+                        </div>
                     </div>
                     <h2 class="product-title"><?= esc($p['name']) ?></h2>
                     <p class="product-desc"><?= esc($p['description']) ?></p>

@@ -98,13 +98,22 @@
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div id="transfer-bank-preview" style="padding:0.75rem; border-radius:8px; background:var(--bg-surface); border:1px dashed var(--border-color); font-size:0.84rem;">
-                        <div><strong id="tb-name">Bank Mandiri</strong> &bull; No. Rek: <strong id="tb-account">107-00-1892-4510</strong></div>
-                        <div style="color:var(--text-muted); margin-top:0.15rem;">a.n. <span id="tb-holder">Novia Ariyandini (Seblak Nyemil Nyempil)</span></div>
-                        <div style="color:var(--brand); font-size:0.78rem; margin-top:0.3rem;">
-                            <i class="mdi mdi-information-outline"></i> Kode transfer unik (<span id="tb-va">88908</span>...) dan form unggah bukti akan muncul setelah Anda klik <strong>Buat Pesanan Sekarang</strong>.
+                    <div id="transfer-bank-preview" style="padding:0.75rem; border-radius:8px; background:var(--bg-surface); border:1px dashed var(--border-color); margin-bottom:0.75rem; font-size:0.84rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                            <div>
+                                <strong id="tb-name">Bank Mandiri</strong> &bull; No. Rek: <strong id="tb-account">107-00-1892-4510</strong>
+                                <div style="color:var(--text-muted); margin-top:0.15rem;">a.n. <span id="tb-holder">Novia Ariyandini (Seblak Nyemil Nyempil)</span></div>
+                            </div>
+                            <button type="button" id="tb-copy-btn" class="btn-crm btn-crm-outline btn-crm-sm" data-copy-code="107-00-1892-4510">
+                                <i class="mdi mdi-content-copy"></i> Salin Rekening
+                            </button>
+                        </div>
+                        <div style="color:var(--text-muted); font-size:0.78rem; margin-top:0.35rem;">
+                            <i class="mdi mdi-information-outline"></i> Salin rekening di atas untuk transfer sekarang, atau buat pesanan dulu lalu unggah bukti di detail pesanan.
                         </div>
                     </div>
+                    <label class="crm-label" for="payment_proof">Unggah Bukti Transfer (Opsional &mdash; bisa menyusul di detail pesanan)</label>
+                    <input type="file" id="payment_proof" name="payment_proof" class="crm-input" accept="image/*,.pdf">
                 </div>
             </div>
 
@@ -197,10 +206,12 @@ function updateTransferBankPreview() {
     if (!sel) return;
     var opt = sel.options[sel.selectedIndex];
     if (!opt) return;
+    var account = opt.getAttribute('data-account') || '';
     document.getElementById('tb-name').textContent = opt.getAttribute('data-name') || '';
-    document.getElementById('tb-account').textContent = opt.getAttribute('data-account') || '';
+    document.getElementById('tb-account').textContent = account;
     document.getElementById('tb-holder').textContent = opt.getAttribute('data-holder') || '';
-    document.getElementById('tb-va').textContent = opt.getAttribute('data-va') || '';
+    var copyBtn = document.getElementById('tb-copy-btn');
+    if (copyBtn) copyBtn.setAttribute('data-copy-code', account);
 }
 
 function updateTotals() {

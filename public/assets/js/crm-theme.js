@@ -166,12 +166,26 @@
   document.querySelectorAll('[data-copy-code]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var code = btn.getAttribute('data-copy-code') || '';
-      if (navigator.clipboard && code) {
-        navigator.clipboard.writeText(code).then(function () {
-          var prev = btn.innerHTML;
-          btn.innerHTML = '<i class="mdi mdi-check"></i> Disalin!';
-          setTimeout(function () { btn.innerHTML = prev; }, 1600);
-        });
+      if (!code) return;
+      var finishCopy = function () {
+        var prev = btn.innerHTML;
+        btn.innerHTML = '<i class="mdi mdi-check"></i> Disalin!';
+        setTimeout(function () { btn.innerHTML = prev; }, 1600);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(code).then(finishCopy).catch(function () {});
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          finishCopy();
+        } catch (e) {}
+        ta.remove();
       }
     });
   });
@@ -560,4 +574,181 @@
         if (submitBtn) submitBtn.disabled = false;
       });
   });
+
+  // Live notification bell & auto-dismissing top-right clickable toast
+  var notifWrap = document.getElementById('nav-notif-wrap');
+  if (notifWrap) {
+    var notifBtn = document.getElementById('nav-notif-btn');
+    var notifBadge = document.getElementById('nav-notif-badge');
+    var notifPopover = document.getElementById('nav-notif-popover');
+    var notifBody = document.getElementById('nav-notif-body');
+    var notifReadAllBtn = document.getElementById('nav-notif-read-all');
+    var notifToast = document.getElementById('crm-notif-toast');
+    var pollUrl = notifWrap.getAttribute('data-poll-url') || '';
+    var readBase = notifWrap.getAttribute('data-read-base') || '';
+    var readAllUrl = notifWrap.getAttribute('data-read-all-url') || '';
+    var userKey = notifWrap.getAttribute('data-user-key') || 'user';
+    var seenStorageKey = 'crm_seen_notif_ids_' + userKey;
+    var notifToastTimer = null;
+
+    function getSeenNotifIds() {
+      try {
+        var raw = localStorage.getItem(seenStorageKey);
+        var arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markSeenToastId(id) {
+      try {
+        var ids = getSeenNotifIds();
+        if (ids.indexOf(id) === -1) {
+          ids.push(id);
+          if (ids.length > 60) ids = ids.slice(-60);
+          localStorage.setItem(seenStorageKey, JSON.stringify(ids));
+        }
+      } catch (e) {}
+    }
+
+    function sendNotifPost(url) {
+      var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      var csrfHeaderMeta = document.querySelector('meta[name="csrf-header"]');
+      var headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+      if (csrfMeta && csrfMeta.content) {
+        headers[csrfHeaderMeta ? csrfHeaderMeta.content : 'X-CSRF-TOKEN'] = csrfMeta.content;
+      }
+      return fetch(url, { method: 'POST', headers: headers })
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          if (json && json.csrf_hash) syncCsrf(json.csrf_hash);
+          return json;
+        });
+    }
+
+    function openNotifTarget(item) {
+      var targetUrl = item.full_url || '';
+      var finish = function () {
+        if (targetUrl) window.location.href = targetUrl;
+      };
+      if (readBase && Number(item.is_read) === 0) {
+        sendNotifPost(readBase + '/' + item.id).then(finish).catch(finish);
+      } else {
+        finish();
+      }
+    }
+
+    function showNotifToast(item) {
+      if (!notifToast || !item) return;
+      clearTimeout(notifToastTimer);
+      var icon = item.type === 'success'
+        ? 'mdi-check-circle-outline'
+        : (item.type === 'warning' ? 'mdi-bell-alert-outline' : 'mdi-bell-ring-outline');
+      notifToast.className = 'crm-notif-toast type-' + escapeHtml(item.type || 'info');
+      notifToast.innerHTML =
+        '<i class="mdi ' + icon + '" style="font-size:1.2rem; color:var(--brand); margin-top:0.1rem;" aria-hidden="true"></i>' +
+        '<div class="crm-notif-toast-body">' +
+          '<div class="crm-notif-toast-title">' + escapeHtml(item.title || 'Notifikasi Baru') + '</div>' +
+          '<div class="crm-notif-toast-msg">' + escapeHtml(item.message || '') + '</div>' +
+        '</div>' +
+        '<button type="button" class="crm-notif-toast-close" aria-label="Tutup notifikasi">&times;</button>';
+      notifToast.hidden = false;
+
+      notifToast.onclick = function (e) {
+        if (e.target.closest('.crm-notif-toast-close')) {
+          notifToast.hidden = true;
+          clearTimeout(notifToastTimer);
+          return;
+        }
+        notifToast.hidden = true;
+        openNotifTarget(item);
+      };
+
+      notifToastTimer = setTimeout(function () {
+        notifToast.hidden = true;
+      }, 6500);
+    }
+
+    function renderNotifs(data) {
+      var unread = Number(data.unread_count || 0);
+      var items = Array.isArray(data.items) ? data.items : [];
+      if (notifBadge) {
+        notifBadge.textContent = unread > 99 ? '99+' : String(unread);
+        notifBadge.classList.toggle('is-hidden', unread <= 0);
+      }
+      if (notifReadAllBtn) {
+        notifReadAllBtn.classList.toggle('is-hidden', unread <= 0);
+      }
+      if (notifBody) {
+        if (items.length === 0) {
+          notifBody.innerHTML = '<div class="nav-notif-empty">Belum ada notifikasi baru.</div>';
+        } else {
+          notifBody.innerHTML = items.map(function (it) {
+            return '<button type="button" class="nav-notif-item' + (Number(it.is_read) === 0 ? ' is-unread' : '') + '" data-notif-id="' + Number(it.id) + '">' +
+              '<div class="nav-notif-item-head">' +
+                '<span>' + escapeHtml(it.title) + '</span>' +
+                (Number(it.is_read) === 0 ? '<span class="crm-badge primary" style="font-size:0.65rem; padding:0.1rem 0.35rem;">Baru</span>' : '') +
+              '</div>' +
+              '<div class="nav-notif-item-msg">' + escapeHtml(it.message) + '</div>' +
+              '<div class="nav-notif-item-time">' + escapeHtml(it.time_fmt || '') + '</div>' +
+            '</button>';
+          }).join('');
+          notifBody.querySelectorAll('.nav-notif-item').forEach(function (btn, idx) {
+            btn.addEventListener('click', function () {
+              if (items[idx]) openNotifTarget(items[idx]);
+            });
+          });
+        }
+      }
+
+      var seenIds = getSeenNotifIds();
+      var freshUnread = items.filter(function (it) {
+        return Number(it.is_read) === 0 && seenIds.indexOf(Number(it.id)) === -1;
+      });
+      if (freshUnread.length > 0) {
+        freshUnread.forEach(function (it) { markSeenToastId(Number(it.id)); });
+        showNotifToast(freshUnread[0]);
+      }
+    }
+
+    function pollNotifications() {
+      if (!pollUrl) return;
+      fetch(pollUrl, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (json) {
+          if (!json || !json.ok) return;
+          if (json.csrf_hash) syncCsrf(json.csrf_hash);
+          renderNotifs(json);
+        })
+        .catch(function () {});
+    }
+
+    if (notifBtn && notifPopover) {
+      notifBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var nextOpen = notifPopover.hidden;
+        notifPopover.hidden = !nextOpen;
+        notifBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+        if (cartPopover && !cartPopover.hidden) setCartPopoverOpen(false);
+      });
+      document.addEventListener('click', function (e) {
+        if (!notifPopover.hidden && !notifWrap.contains(e.target)) {
+          notifPopover.hidden = true;
+          notifBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    if (notifReadAllBtn && readAllUrl) {
+      notifReadAllBtn.addEventListener('click', function () {
+        sendNotifPost(readAllUrl).then(function () {
+          pollNotifications();
+        }).catch(function () {});
+      });
+    }
+
+    pollNotifications();
+    setInterval(pollNotifications, 8000);
+  }
 })();

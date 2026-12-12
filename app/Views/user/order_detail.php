@@ -96,4 +96,45 @@ $stepIndex = match ($order['status']) {
         <p style="margin:0.45rem 0; font-size:1.1rem;">Total Bayar: <strong style="color:var(--brand);"><?= rupiah($order['total_amount']) ?></strong></p>
     </section>
 </div>
+
+<?php if ($order['status'] === 'completed'): ?>
+    <section class="crm-card" style="margin-top:1.25rem;" id="rating-section">
+        <div class="crm-card-header">
+            <h2 class="crm-card-title"><i class="mdi mdi-star-circle-outline" style="color:var(--warning);"></i> Penilaian &amp; Ulasan Pesanan</h2>
+            <?php if (! empty($rating)): ?>
+                <span class="crm-badge success"><?= (int) $rating['rating'] ?> / 5 Bintang</span>
+            <?php endif; ?>
+        </div>
+        <?php if (! empty($rating)): ?>
+            <div style="font-size:1.2rem; color:#f59e0b; letter-spacing:0.1rem; margin-bottom:0.35rem;">
+                <?php for ($s = 1; $s <= 5; $s++): ?>
+                    <i class="mdi <?= $s <= (int) $rating['rating'] ? 'mdi-star' : 'mdi-star-outline' ?>" aria-hidden="true"></i>
+                <?php endfor; ?>
+            </div>
+            <p style="margin:0; font-size:0.9rem;"><?= esc($rating['review_text'] ?: 'Pelanggan tidak menulis komentar tambahan.') ?></p>
+            <small style="display:block; margin-top:0.35rem; color:var(--text-muted);">Dinilai pada <?= esc(indo_date($rating['created_at'], true)) ?></small>
+        <?php else: ?>
+            <p style="margin:0 0 0.75rem; font-size:0.86rem; color:var(--text-muted);">Bagaimana rasa seblak dan pelayanan kami? Penilaian Anda sangat membantu peningkatan layanan CRM.</p>
+            <form action="<?= site_url('user/pesanan/rating/' . $order['id']) ?>" method="post">
+                <?= csrf_field() ?>
+                <div style="margin-bottom:0.75rem;">
+                    <label class="crm-label">Pilih Bintang</label>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <?php for ($s = 5; $s >= 1; $s--): ?>
+                            <label style="display:inline-flex; align-items:center; gap:0.25rem; padding:0.35rem 0.65rem; border:1px solid var(--border-color); border-radius:8px; cursor:pointer; font-size:0.86rem;">
+                                <input type="radio" name="rating" value="<?= $s ?>" <?= $s === 5 ? 'checked' : '' ?> required>
+                                <span style="color:#f59e0b;"><i class="mdi mdi-star"></i> <?= $s ?></span>
+                            </label>
+                        <?php endfor; ?>
+                    </div>
+                </div>
+                <div style="margin-bottom:0.85rem;">
+                    <label class="crm-label" for="review_text">Ulasan Singkat (Opsional)</label>
+                    <textarea id="review_text" name="review_text" class="crm-textarea" rows="2" placeholder="Ceritakan pengalaman pesan Anda (rasa, porsi, kecepatan pengiriman)..."></textarea>
+                </div>
+                <button type="submit" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-send-outline"></i> Kirim Rating</button>
+            </form>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
 <?= $this->endSection() ?>

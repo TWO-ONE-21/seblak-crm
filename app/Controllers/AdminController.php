@@ -27,7 +27,8 @@ class AdminController extends BaseController
             ->get()
             ->getRowArray();
 
-        $orderModel = new OrderModel();
+        $orderModel  = new OrderModel();
+        $ratingModel = new \App\Models\OrderRatingModel();
 
         return view('admin/dashboard', [
             'title'                 => 'Dashboard Operasional - Admin',
@@ -36,7 +37,10 @@ class AdminController extends BaseController
             'activeCount'           => $activeCount,
             'todayOrders'           => (int) ($todayAgg['cnt'] ?? 0),
             'todayRevenue'          => (int) ($todayAgg['rev'] ?? 0),
+            'activeCartCount'       => (new \App\Models\CustomerCartModel())->countActiveCarts(),
             'pendingTransferProofs' => $orderModel->countPendingTransferProofs(),
+            'ratingSummary'         => $ratingModel->getStoreSummary(),
+            'recentReviews'         => $ratingModel->getRecentReviews(5),
             'lowStocks'             => (new ProductModel())->where('stock <=', 15)->orderBy('stock', 'ASC')->findAll(6),
             'recentOrders'          => array_slice($orderModel->getOrdersWithDetails(), 0, 8),
         ]);
@@ -130,6 +134,18 @@ class AdminController extends BaseController
 
         $orderModel->update($id, $updateData);
 
+        if (! empty($order['user_id'])) {
+            $statusLabel = OrderModel::STATUS_META[$nextStatus]['label'] ?? $nextStatus;
+            $notifType   = $nextStatus === 'cancelled' ? 'warning' : 'success';
+            (new \App\Models\NotificationModel())->pushForUser(
+                (int) $order['user_id'],
+                'Update Pesanan ' . $order['invoice_code'],
+                'Status pesanan Anda: ' . $statusLabel . '. ' . ($updateData['tracking_note'] ?? ''),
+                'user/pesanan/' . $id,
+                $notifType
+            );
+        }
+
         if ($nextStatus === 'cancelled') {
             $productModel = new ProductModel();
             foreach ($order['items'] as $item) {
@@ -183,13 +199,16 @@ class AdminController extends BaseController
         $userId       = (int) $this->request->getPost('user_id');
         $walkInName   = trim((string) $this->request->getPost('customer_name'));
         $customerName = $walkInName !== '' ? $walkInName : 'Pembeli Langsung';
-        $segment      = 'all';
+        $segment      = 'non_member';
+        $isNonMember  = true;
 
         if ($userId > 0) {
             $member = (new UserModel())->find($userId);
             if ($member) {
                 $customerName = $member['name'];
-                $segment      = (new RfmAnalyticsModel())->getCustomerRfmByUserId($userId)['segment_key'];
+                $memberRfm    = (new RfmAnalyticsModel())->getCustomerRfmByUserId($userId);
+                $segment      = $memberRfm['segment_key'];
+                $isNonMember  = ((int) $memberRfm['frequency'] === 0);
             } else {
                 $userId = 0;
             }
@@ -205,7 +224,7 @@ class AdminController extends BaseController
         $discount    = 0;
 
         if ($promoCode !== '') {
-            $check = (new PromotionModel())->validatePromoForCustomer($promoCode, $subtotal, $segment);
+            $check = (new PromotionModel())->validatePromoForCustomer($promoCode, $subtotal, $segment, null, $isNonMember);
             if (! $check['valid']) {
                 return redirect()->back()->with('error', $check['message']);
             }
@@ -307,6 +326,32 @@ class AdminController extends BaseController
         ]);
     }
 
+    public function customerDetail(int $id)
+    {
+        $customer = (new UserModel())->where('role', 'customer')->find($id);
+        if (! $customer) {
+            return redirect()->to(site_url('admin/pelanggan'))->with('error', 'Data pelanggan tidak ditemukan.');
+        }
+
+        return view('admin/customer_detail', [
+            'title'     => 'Detail Pelanggan - ' . $customer['name'],
+            'pageTitle' => 'Detail Pelanggan & Bukti Pembayaran',
+            'customer'  => $customer,
+            'rfm'       => (new RfmAnalyticsModel())->getCustomerRfmByUserId($id),
+            'orders'    => (new OrderModel())->getCustomerOrders($id),
+        ]);
+    }
+
+    public function carts()
+    {
+        return view('shared/abandoned_carts', [
+            'title'     => 'Data Keranjang - Admin',
+            'pageTitle' => 'Data Keranjang Belum Checkout',
+            'baseRoute' => 'admin',
+            'carts'     => (new \App\Models\CustomerCartModel())->getActiveCartsWithCustomers(),
+        ]);
+    }
+
     public function addCustomer()
     {
         $res = (new AccountService())->saveAccount($this->request, null, true, false);
@@ -339,11 +384,38 @@ class AdminController extends BaseController
 
     public function promotions()
     {
+        $promoModel = new PromotionModel();
+        $promoModel->ensureNonMemberSupport();
+
         return view('admin/promotions', [
-            'title'         => 'Kampanye & Promo Aktif - Admin',
-            'pageTitle'     => 'Daftar Kampanye & Promo CRM',
-            'promotions'    => (new PromotionModel())->getPromoUsageStats(),
+            'title'         => 'Kampanye & Voucher Promo - Admin',
+            'pageTitle'     => 'Manajemen Voucher & Promo CRM',
+            'promotions'    => $promoModel->getPromoUsageStats(),
             'segmentLabels' => PromotionModel::SEGMENT_LABELS,
         ]);
+    }
+
+    public function savePromo()
+    {
+        $res = (new \App\Libraries\PromotionCrudService())->savePromo($this->request, null);
+        return redirect()->to(site_url('admin/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
+    }
+
+    public function updatePromo(int $id)
+    {
+        $res = (new \App\Libraries\PromotionCrudService())->savePromo($this->request, $id);
+        return redirect()->to(site_url('admin/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
+    }
+
+    public function togglePromo(int $id)
+    {
+        $res = (new \App\Libraries\PromotionCrudService())->togglePromo($id);
+        return redirect()->to(site_url('admin/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
+    }
+
+    public function deletePromo(int $id)
+    {
+        $res = (new \App\Libraries\PromotionCrudService())->deletePromo($id);
+        return redirect()->to(site_url('admin/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 }

@@ -17,16 +17,50 @@ class PromotionModel extends Model
     ];
 
     public const SEGMENT_LABELS = [
-        'all'       => 'Semua Pelanggan',
-        'champions' => 'Champions',
-        'loyal'     => 'Loyal Customers',
-        'potential' => 'Potential Loyalist',
-        'at_risk'   => 'At Risk',
-        'lost'      => 'Lost / Hibernating',
+        'all'        => 'Semua Pelanggan',
+        'non_member' => 'Non-Member / Pembeli Baru',
+        'champions'  => 'Champions',
+        'loyal'      => 'Loyal Customers',
+        'potential'  => 'Potential Loyalist',
+        'at_risk'    => 'At Risk',
+        'lost'       => 'Lost / Hibernating',
     ];
+
+    private static bool $nonMemberChecked = false;
+
+    public function ensureNonMemberSupport(): void
+    {
+        if (self::$nonMemberChecked) {
+            return;
+        }
+        self::$nonMemberChecked = true;
+
+        $col = $this->db->query("SHOW COLUMNS FROM promotions LIKE 'target_segment'")->getRowArray();
+        if ($col && strpos((string) ($col['Type'] ?? ''), 'non_member') === false) {
+            $this->db->query(
+                "ALTER TABLE promotions MODIFY COLUMN target_segment ENUM('all','non_member','champions','loyal','potential','at_risk','lost') NOT NULL DEFAULT 'all'"
+            );
+        }
+
+        if ($this->where('code', 'NONMEMBER2K')->first() === null) {
+            $this->insert([
+                'code'           => 'NONMEMBER2K',
+                'title'          => 'Voucher Hemat Non-Member & Pembeli Baru',
+                'description'    => 'Potongan ringan Rp 2.000 untuk pembeli umum / kasir non-member dan transaksi pertama.',
+                'discount_type'  => 'fixed',
+                'discount_value' => 2000,
+                'min_purchase'   => 15000,
+                'target_segment' => 'non_member',
+                'start_date'     => date('Y-m-d', strtotime('-1 day')),
+                'end_date'       => date('Y-m-d', strtotime('+365 days')),
+                'is_active'      => 1,
+            ]);
+        }
+    }
 
     public function getActivePromos(?string $today = null): array
     {
+        $this->ensureNonMemberSupport();
         $today = $today ?? date('Y-m-d');
         return $this->where('is_active', 1)
             ->where('start_date <=', $today)
@@ -35,8 +69,9 @@ class PromotionModel extends Model
             ->findAll();
     }
 
-    public function getEligiblePromosForSegment(string $segment, ?string $today = null): array
+    public function getEligiblePromosForSegment(string $segment, ?string $today = null, bool $isNonMemberEligible = false): array
     {
+        $this->ensureNonMemberSupport();
         $today = $today ?? date('Y-m-d');
         return $this->where('is_active', 1)
             ->where('start_date <=', $today)
@@ -44,13 +79,28 @@ class PromotionModel extends Model
             ->groupStart()
                 ->where('target_segment', 'all')
                 ->orWhere('target_segment', $segment)
+                ->when($isNonMemberEligible || $segment === 'non_member', static function ($q) {
+                    $q->orWhere('target_segment', 'non_member');
+                })
             ->groupEnd()
             ->orderBy('discount_value', 'DESC')
             ->findAll();
     }
 
-    public function validatePromoForCustomer(string $code, int $subtotal, string $customerSegment, ?string $today = null): array
+    public static function isCustomerEligibleForSegment(string $targetSegment, string $customerSegment, bool $isNonMemberEligible = false): bool
     {
+        if ($targetSegment === 'all') {
+            return true;
+        }
+        if ($targetSegment === 'non_member') {
+            return $isNonMemberEligible || $customerSegment === 'non_member';
+        }
+        return $targetSegment === $customerSegment;
+    }
+
+    public function validatePromoForCustomer(string $code, int $subtotal, string $customerSegment, ?string $today = null, bool $isNonMemberEligible = false): array
+    {
+        $this->ensureNonMemberSupport();
         $cleanCode = strtoupper(trim($code));
         if ($cleanCode === '') {
             return ['valid' => false, 'message' => 'Masukkan kode promo terlebih dahulu.', 'discount' => 0, 'promotion' => null];
@@ -66,7 +116,7 @@ class PromotionModel extends Model
             return ['valid' => false, 'message' => 'Masa berlaku kode promo sudah berakhir atau belum dimulai.', 'discount' => 0, 'promotion' => null];
         }
 
-        if ($promo['target_segment'] !== 'all' && $promo['target_segment'] !== $customerSegment) {
+        if (! self::isCustomerEligibleForSegment($promo['target_segment'], $customerSegment, $isNonMemberEligible)) {
             $targetName = self::SEGMENT_LABELS[$promo['target_segment']] ?? $promo['target_segment'];
             return [
                 'valid'     => false,

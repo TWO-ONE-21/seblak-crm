@@ -64,6 +64,29 @@ class AuthController extends BaseController
             return $resp;
         }
 
+        $cartModel = new \App\Models\CustomerCartModel();
+        $sessCart  = session()->get('cart') ?? [];
+        if (! empty($sessCart)) {
+            $cartModel->syncUserCart((int) $user['id'], $sessCart);
+        } else {
+            $cartModel->ensureTable();
+            $saved = $cartModel->where('user_id', (int) $user['id'])->first();
+            if ($saved && ! empty($saved['cart_json'])) {
+                $decoded = json_decode((string) $saved['cart_json'], true);
+                if (is_array($decoded) && ! empty($decoded)) {
+                    $restored = [];
+                    foreach ($decoded as $item) {
+                        if (! empty($item['key'])) {
+                            $restored[(string) $item['key']] = $item;
+                        }
+                    }
+                    if (! empty($restored)) {
+                        session()->set('cart', $restored);
+                    }
+                }
+            }
+        }
+
         if ($redirectAfter !== '' && str_starts_with($redirectAfter, 'user/')) {
             return redirect()->to(site_url($redirectAfter));
         }

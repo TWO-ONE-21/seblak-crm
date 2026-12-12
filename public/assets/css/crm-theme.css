@@ -1337,6 +1337,167 @@ dialog.crm-dialog::backdrop {
   color: #ffffff;
 }
 
+.nav-notif-wrap {
+  position: relative;
+}
+
+.nav-notif-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  cursor: pointer;
+  font-size: 1.15rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.nav-notif-btn:hover {
+  border-color: var(--brand);
+}
+
+.nav-notif-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  width: 340px;
+  max-width: calc(100vw - 1.5rem);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+  z-index: 65;
+  overflow: hidden;
+}
+
+.nav-notif-popover[hidden],
+.crm-notif-toast[hidden] {
+  display: none !important;
+}
+
+.nav-notif-body {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.nav-notif-empty {
+  padding: 1.4rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.nav-notif-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.72rem 0.9rem;
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.nav-notif-item:last-child {
+  border-bottom: none;
+}
+
+.nav-notif-item:hover {
+  background: var(--bg-subtle);
+}
+
+.nav-notif-item.is-unread {
+  background: var(--brand-soft);
+}
+
+.nav-notif-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.nav-notif-item-msg {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.nav-notif-item-time {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.crm-notif-toast {
+  position: fixed;
+  top: 72px;
+  right: 1.25rem;
+  z-index: 75;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  max-width: min(370px, calc(100vw - 1.5rem));
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--brand);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  animation: crmNotifSlideIn 0.22s ease;
+}
+
+.crm-notif-toast.type-success {
+  border-left-color: var(--success);
+}
+
+.crm-notif-toast.type-warning {
+  border-left-color: var(--warning);
+}
+
+.crm-notif-toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.crm-notif-toast-title {
+  font-size: 0.83rem;
+  font-weight: 700;
+  margin-bottom: 0.15rem;
+}
+
+.crm-notif-toast-msg {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.crm-notif-toast-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0.1rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+@keyframes crmNotifSlideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .cart-fly-dot {
   position: fixed;
   width: 22px;
@@ -1358,7 +1519,8 @@ dialog.crm-dialog::backdrop {
   .nav-cart-label {
     display: none;
   }
-  .nav-cart-popover {
+  .nav-cart-popover,
+  .nav-notif-popover {
     position: fixed;
     top: 62px;
     left: 0.75rem;
@@ -1366,7 +1528,8 @@ dialog.crm-dialog::backdrop {
     width: auto;
     max-width: none;
   }
-  .cart-toast {
+  .cart-toast,
+  .crm-notif-toast {
     left: 0.75rem;
     right: 0.75rem;
     top: 64px;

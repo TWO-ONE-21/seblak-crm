@@ -28,6 +28,7 @@ $isActive = static function (string $prefix) use ($uri): string {
             <li><a class="crm-nav-link <?= $isActive('owner/dashboard') ?>" href="<?= site_url('owner/dashboard') ?>"><i class="mdi mdi-view-dashboard-outline"></i> <span>Dashboard Analitik</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/rfm') ?>" href="<?= site_url('owner/rfm') ?>"><i class="mdi mdi-chart-donut"></i> <span>Metode CRM &amp; RFM</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/pelanggan') ?>" href="<?= site_url('owner/pelanggan') ?>"><i class="mdi mdi-account-group-outline"></i> <span>Data Pelanggan</span></a></li>
+            <li><a class="crm-nav-link <?= $isActive('owner/keranjang') ?>" href="<?= site_url('owner/keranjang') ?>"><i class="mdi mdi-cart-heart"></i> <span>Data Keranjang</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/transaksi') ?>" href="<?= site_url('owner/transaksi') ?>"><i class="mdi mdi-truck-delivery-outline"></i> <span>Transaksi &amp; Pengiriman</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/produk') ?>" href="<?= site_url('owner/produk') ?>"><i class="mdi mdi-food-outline"></i> <span>Katalog Produk</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/promo') ?>" href="<?= site_url('owner/promo') ?>"><i class="mdi mdi-ticket-percent-outline"></i> <span>Kampanye &amp; Promo</span></a></li>
@@ -43,6 +44,7 @@ $isActive = static function (string $prefix) use ($uri): string {
             <li><a class="crm-nav-link <?= $isActive('admin/transaksi') ?>" href="<?= site_url('admin/transaksi') ?>"><i class="mdi mdi-clipboard-list-outline"></i> <span>Transaksi &amp; Pengiriman</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('admin/produk') ?>" href="<?= site_url('admin/produk') ?>"><i class="mdi mdi-food-outline"></i> <span>Katalog Produk</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('admin/pelanggan') ?>" href="<?= site_url('admin/pelanggan') ?>"><i class="mdi mdi-account-group-outline"></i> <span>Data Pelanggan</span></a></li>
+            <li><a class="crm-nav-link <?= $isActive('admin/keranjang') ?>" href="<?= site_url('admin/keranjang') ?>"><i class="mdi mdi-cart-heart"></i> <span>Data Keranjang</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('admin/promo') ?>" href="<?= site_url('admin/promo') ?>"><i class="mdi mdi-ticket-percent-outline"></i> <span>Kampanye &amp; Promo</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('dokumentasi') ?>" href="<?= site_url('dokumentasi') ?>"><i class="mdi mdi-image-multiple-outline"></i> <span>Dokumentasi UMKM</span></a></li>
 

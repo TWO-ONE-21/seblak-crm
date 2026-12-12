@@ -23,7 +23,7 @@
                 <?php foreach ($customers as $c): ?>
                     <tr>
                         <td>
-                            <strong><?= esc($c['name']) ?></strong><br>
+                            <a href="<?= site_url('owner/pelanggan/' . $c['id']) ?>"><strong><?= esc($c['name']) ?></strong></a><br>
                             <small style="color:var(--text-muted);">@<?= esc($c['username']) ?> &bull; <?= esc($c['email']) ?></small>
                         </td>
                         <td>

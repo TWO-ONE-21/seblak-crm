@@ -54,6 +54,13 @@
                                         <button type="submit" class="btn-crm btn-crm-success btn-crm-sm">Pesanan Diterima</button>
                                     </form>
                                 <?php endif; ?>
+                                <?php if ($ord['status'] === 'completed'): $ordRating = $ratingsMap[(int) $ord['id']] ?? null; ?>
+                                    <?php if ($ordRating): ?>
+                                        <span class="crm-badge warning" title="Rating Anda"><i class="mdi mdi-star"></i> <?= (int) $ordRating['rating'] ?>/5</span>
+                                    <?php else: ?>
+                                        <a href="<?= site_url('user/pesanan/' . $ord['id']) ?>#rating-section" class="btn-crm btn-crm-outline btn-crm-sm"><i class="mdi mdi-star-outline"></i> Beri Rating</a>
+                                    <?php endif; ?>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

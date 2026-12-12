@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\NotificationModel;
 use App\Models\OrderModel;
 use App\Models\StoreProfileModel;
 
@@ -52,6 +53,13 @@ class PaymentController extends BaseController
         }
 
         $orderModel->update((int) $order['id'], $updateData);
+
+        $notif = new NotificationModel();
+        $notif->pushForRole('admin', 'Pembayaran QRIS Lunas', 'Faktur ' . $order['invoice_code'] . ' telah dibayar via QRIS.', 'admin/transaksi/' . $order['id'], 'success');
+        $notif->pushForRole('owner', 'Pembayaran QRIS Lunas', 'Faktur ' . $order['invoice_code'] . ' telah dibayar via QRIS.', 'owner/transaksi/' . $order['id'], 'success');
+        if (! empty($order['user_id'])) {
+            $notif->pushForUser((int) $order['user_id'], 'Pembayaran QRIS Berhasil', 'Pembayaran untuk pesanan ' . $order['invoice_code'] . ' lunas dan sedang diproses.', 'user/pesanan/' . $order['id'], 'success');
+        }
 
         return redirect()->to(site_url('bayar/' . $token))
             ->with('success', 'Pembayaran QRIS berhasil! Pesanan ' . $order['invoice_code'] . ' langsung diproses.');

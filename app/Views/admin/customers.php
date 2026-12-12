@@ -25,14 +25,15 @@
                 <?php foreach ($customers as $c): ?>
                     <tr>
                         <td>
-                            <strong><?= esc($c['name']) ?></strong><br>
+                            <a href="<?= site_url('admin/pelanggan/' . $c['id']) ?>"><strong><?= esc($c['name']) ?></strong></a><br>
                             <small style="color:var(--text-muted);">@<?= esc($c['username']) ?> &bull; <?= esc($c['email']) ?></small>
                         </td>
                         <td><?= esc($c['phone'] ?: '-') ?><br><small style="color:var(--text-muted);"><?= esc($c['address'] ?: '-') ?></small></td>
                         <td><?= (int) $c['frequency'] ?>x</td>
                         <td><strong><?= rupiah($c['monetary']) ?></strong></td>
                         <td><span class="crm-badge <?= esc($c['segment_badge']) ?>"><?= esc($c['segment_label']) ?></span></td>
-                        <td>
+                        <td style="white-space:nowrap;">
+                            <a href="<?= site_url('admin/pelanggan/' . $c['id']) ?>" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-receipt-text-outline"></i> Detail &amp; Bukti</a>
                             <button type="button" class="btn-crm btn-crm-outline btn-crm-sm" onclick='openMemberModal(<?= json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit</button>
                         </td>
                     </tr>
