@@ -28,6 +28,7 @@ $routes->group('owner', ['filter' => ['auth', 'role:owner']], static function ($
     $routes->get('pelanggan', 'OwnerController::customers');
     $routes->get('pelanggan/(:num)', 'OwnerController::customerDetail/$1');
     $routes->get('keranjang', 'OwnerController::carts');
+    $routes->get('keranjang/data', 'OwnerController::cartsData');
     $routes->get('transaksi', 'OwnerController::orders');
     $routes->get('transaksi/(:num)', 'OwnerController::orderDetail/$1');
 
@@ -72,6 +73,7 @@ $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($
     $routes->post('pelanggan/tambah', 'AdminController::addCustomer');
     $routes->post('pelanggan/update/(:num)', 'AdminController::updateCustomer/$1');
     $routes->get('keranjang', 'AdminController::carts');
+    $routes->get('keranjang/data', 'AdminController::cartsData');
     $routes->get('promo', 'AdminController::promotions');
     $routes->post('promo/simpan', 'AdminController::savePromo');
     $routes->post('promo/update/(:num)', 'AdminController::updatePromo/$1');

@@ -352,6 +352,16 @@ class AdminController extends BaseController
         ]);
     }
 
+    public function cartsData()
+    {
+        $carts = (new \App\Models\CustomerCartModel())->getActiveCartsWithCustomers();
+        return $this->response->setJSON([
+            'ok'    => true,
+            'count' => count($carts),
+            'carts' => $carts,
+        ]);
+    }
+
     public function addCustomer()
     {
         $res = (new AccountService())->saveAccount($this->request, null, true, false);
