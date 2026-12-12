@@ -25,14 +25,9 @@
             <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.35rem;"><?= esc($pst['label']) ?></span>
         </p>
         <?php if ($order['payment_method'] === 'transfer'): $bankInfo = transfer_bank_info($order['transfer_bank'] ?? null); ?>
-            <?php if ($bankInfo !== null || ! empty($order['transfer_code'])): ?>
+            <?php if ($bankInfo !== null): ?>
                 <p style="margin:0.25rem 0;">
-                    <?php if ($bankInfo !== null): ?>
-                        <strong>Bank Tujuan:</strong> <?= esc($bankInfo['name']) ?> (<?= esc($bankInfo['account']) ?>)
-                    <?php endif; ?>
-                    <?php if (! empty($order['transfer_code'])): ?>
-                        <?= $bankInfo !== null ? '&bull;' : '' ?> <strong>Kode Transfer:</strong> <code><?= esc($order['transfer_code']) ?></code>
-                    <?php endif; ?>
+                    <strong>Bank Tujuan:</strong> <?= esc($bankInfo['name']) ?> (<?= esc($bankInfo['account']) ?>)
                 </p>
             <?php endif; ?>
         <?php endif; ?>

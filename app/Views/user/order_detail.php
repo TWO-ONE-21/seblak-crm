@@ -56,9 +56,6 @@ $stepIndex = match ($order['status']) {
         </p>
         <?php if ($order['payment_method'] === 'transfer' && ($tb = transfer_bank_info($order['transfer_bank'] ?? null))): ?>
             <p style="margin:0.25rem 0;"><strong>Bank Tujuan:</strong> <?= esc($tb['name']) ?> (<?= esc($tb['account']) ?>)</p>
-            <?php if (! empty($order['transfer_code'])): ?>
-                <p style="margin:0.25rem 0;"><strong>Kode Transfer:</strong> <code><?= esc($order['transfer_code']) ?></code></p>
-            <?php endif; ?>
         <?php endif; ?>
         <hr style="border:none; border-top:1px solid var(--border-color); margin:0.75rem 0;">
         <p style="margin:0.25rem 0;">Subtotal: <strong><?= rupiah($order['subtotal']) ?></strong></p>

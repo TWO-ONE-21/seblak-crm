@@ -8,7 +8,6 @@ $bankInfo       = transfer_bank_info($order['transfer_bank'] ?? null);
 $bankName       = $bankInfo['name'] ?? 'Transfer Bank';
 $accountNo      = $bankInfo['account'] ?? ($store['bank_account_info'] ?? '-');
 $accountHolder  = $bankInfo['holder'] ?? ($store['owner_name'] ?? 'Seblak Nyemil Nyempil');
-$transferCode   = (string) ($order['transfer_code'] ?? '');
 $hasProof       = ! empty($order['payment_proof']);
 $isPaid         = (($order['payment_status'] ?? 'unpaid') === 'paid');
 $isCancelled    = (($order['status'] ?? '') === 'cancelled');
@@ -28,7 +27,7 @@ $isImageProof   = in_array($proofExt, ['jpg', 'jpeg', 'png', 'webp'], true);
                 <?php elseif ($hasProof): ?>
                     Bukti transfer sudah diunggah dan menunggu verifikasi Admin.
                 <?php else: ?>
-                    Silakan transfer sesuai nominal ke rekening atau kode transfer di bawah ini, lalu unggah bukti transfer.
+                    Silakan transfer sesuai nominal ke nomor rekening tujuan di bawah ini, lalu unggah bukti transfer.
                 <?php endif; ?>
             </small>
         </div>
@@ -48,16 +47,6 @@ $isImageProof   = in_array($proofExt, ['jpg', 'jpeg', 'png', 'webp'], true);
                 </button>
             </div>
             <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.65rem;">a.n. <?= esc($accountHolder) ?></div>
-
-            <?php if ($transferCode !== ''): ?>
-                <div style="font-size:0.82rem; color:var(--text-muted);">Kode Transfer / Virtual Account</div>
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.65rem;">
-                    <strong style="font-size:1.12rem; color:var(--brand); letter-spacing:0.04em;"><?= esc($transferCode) ?></strong>
-                    <button type="button" class="btn-crm btn-crm-outline btn-crm-sm" data-copy-code="<?= esc($transferCode) ?>">
-                        <i class="mdi mdi-content-copy"></i> Salin Kode
-                    </button>
-                </div>
-            <?php endif; ?>
 
             <div style="font-size:0.82rem; color:var(--text-muted);">Total Transfer</div>
             <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">

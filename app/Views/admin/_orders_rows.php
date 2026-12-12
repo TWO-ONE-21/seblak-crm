@@ -13,12 +13,9 @@
                 <?php $pst = order_payment_badge($ord); ?>
                 <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.25rem;"><?= esc($pst['label']) ?></span>
                 <?php if ($ord['payment_method'] === 'transfer'): $bankInfo = transfer_bank_info($ord['transfer_bank'] ?? null); ?>
-                    <?php if ($bankInfo !== null || ! empty($ord['transfer_code'])): ?>
+                    <?php if ($bankInfo !== null): ?>
                         <small style="display:block; color:var(--text-muted);">
-                            <?= esc($bankInfo['name'] ?? 'Transfer Bank') ?>
-                            <?php if (! empty($ord['transfer_code'])): ?>
-                                &bull; Kode: <code><?= esc($ord['transfer_code']) ?></code>
-                            <?php endif; ?>
+                            <?= esc($bankInfo['name']) ?> (<?= esc($bankInfo['account']) ?>)
                         </small>
                     <?php endif; ?>
                 <?php endif; ?>

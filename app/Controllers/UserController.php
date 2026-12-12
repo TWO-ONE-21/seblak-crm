@@ -316,7 +316,7 @@ class UserController extends BaseController
             'qris'     => 'Menunggu pembayaran QRIS oleh pelanggan.',
             'transfer' => $paymentProof !== null
                 ? 'Bukti transfer ke ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' telah diunggah, menunggu verifikasi admin.'
-                : 'Menunggu transfer ke ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' (Kode: ' . $transferCode . ').',
+                : 'Menunggu transfer ke rekening ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' (' . OrderModel::BANK_OPTIONS[$transferBank]['account'] . ').',
             default    => 'Pesanan daring baru masuk, menunggu konfirmasi admin.',
         };
 
@@ -373,7 +373,7 @@ class UserController extends BaseController
 
         $successMsg = match (true) {
             $paymentMethod === 'qris' => 'Pesanan berhasil dibuat! Silakan pindai kode QRIS di bawah dan tekan tombol Bayar.',
-            $paymentMethod === 'transfer' && $paymentProof === null => 'Pesanan berhasil dibuat! Silakan transfer ke ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' memakai kode di bawah, lalu unggah bukti transfer.',
+            $paymentMethod === 'transfer' && $paymentProof === null => 'Pesanan berhasil dibuat! Silakan transfer ke nomor rekening ' . OrderModel::BANK_OPTIONS[$transferBank]['name'] . ' di bawah, lalu unggah bukti transfer.',
             $paymentMethod === 'transfer' => 'Pesanan & bukti transfer berhasil dikirim! Menunggu verifikasi admin.',
             default => 'Pesanan berhasil dibuat! Silakan pantau status pesanan Anda.',
         };

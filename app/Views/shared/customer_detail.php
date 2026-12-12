@@ -62,10 +62,9 @@
                             <td>
                                 <?= esc(payment_method_label($ord['payment_method'])) ?>
                                 <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.25rem;"><?= esc($pst['label']) ?></span>
-                                <?php if ($tb !== null || ! empty($ord['transfer_code'])): ?>
+                                <?php if ($tb !== null): ?>
                                     <small style="display:block; color:var(--text-muted); margin-top:0.15rem;">
-                                        <?= esc($tb['name'] ?? 'Transfer') ?>
-                                        <?= ! empty($ord['transfer_code']) ? '&bull; <code>' . esc($ord['transfer_code']) . '</code>' : '' ?>
+                                        <?= esc($tb['name']) ?> (<?= esc($tb['account']) ?>)
                                     </small>
                                 <?php endif; ?>
                                 <?php if ($proofUrl !== ''): ?>
