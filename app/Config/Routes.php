@@ -30,6 +30,7 @@ $routes->group('owner', ['filter' => ['auth', 'role:owner']], static function ($
     $routes->get('keranjang', 'OwnerController::carts');
     $routes->get('keranjang/data', 'OwnerController::cartsData');
     $routes->get('transaksi', 'OwnerController::orders');
+    $routes->get('transaksi/data', 'OwnerController::ordersData');
     $routes->get('transaksi/(:num)', 'OwnerController::orderDetail/$1');
 
     $routes->get('produk', 'OwnerController::products');
@@ -42,6 +43,8 @@ $routes->group('owner', ['filter' => ['auth', 'role:owner']], static function ($
     $routes->post('promo/update/(:num)', 'OwnerController::updatePromo/$1');
     $routes->post('promo/toggle/(:num)', 'OwnerController::togglePromo/$1');
     $routes->post('promo/hapus/(:num)', 'OwnerController::deletePromo/$1');
+    $routes->get('ulasan', 'OwnerController::reviews');
+    $routes->post('ulasan/balas/(:num)', 'OwnerController::replyReview/$1');
 
     $routes->get('profil', 'OwnerController::storeProfile');
     $routes->post('profil/simpan', 'OwnerController::saveStoreProfile');
@@ -55,7 +58,9 @@ $routes->group('owner', ['filter' => ['auth', 'role:owner']], static function ($
 
 $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($routes) {
     $routes->get('dashboard', 'AdminController::dashboard');
+    $routes->get('dashboard/data', 'AdminController::dashboardData');
     $routes->get('transaksi', 'AdminController::orders');
+    $routes->get('transaksi/data', 'AdminController::ordersData');
     $routes->get('transaksi/(:num)', 'AdminController::orderDetail/$1');
     $routes->post('transaksi/status/(:num)', 'AdminController::updateOrderStatus/$1');
     $routes->get('transaksi/struk/(:num)', 'ReportController::printInvoice/$1');
@@ -79,6 +84,8 @@ $routes->group('admin', ['filter' => ['auth', 'role:admin']], static function ($
     $routes->post('promo/update/(:num)', 'AdminController::updatePromo/$1');
     $routes->post('promo/toggle/(:num)', 'AdminController::togglePromo/$1');
     $routes->post('promo/hapus/(:num)', 'AdminController::deletePromo/$1');
+    $routes->get('ulasan', 'AdminController::reviews');
+    $routes->post('ulasan/balas/(:num)', 'AdminController::replyReview/$1');
 });
 
 $routes->group('user', ['filter' => 'guest_or_customer'], static function ($routes) {
@@ -87,6 +94,7 @@ $routes->group('user', ['filter' => 'guest_or_customer'], static function ($rout
     $routes->post('keranjang/update', 'UserController::updateCart');
     $routes->post('keranjang/hapus', 'UserController::removeCart');
     $routes->post('keranjang/kosongkan', 'UserController::clearCart');
+    $routes->get('ulasan', 'UserController::reviews');
     $routes->get('dokumentasi', 'UserController::documentation');
 });
 
@@ -96,6 +104,8 @@ $routes->group('user', ['filter' => ['auth', 'role:customer']], static function 
     $routes->post('checkout/proses', 'UserController::processCheckout');
 
     $routes->get('pesanan', 'UserController::orders');
+    $routes->get('pesanan/data', 'UserController::ordersData');
+    $routes->get('pesanan/status/(:num)', 'UserController::orderStatusData/$1');
     $routes->get('pesanan/(:num)', 'UserController::orderDetail/$1');
     $routes->post('pesanan/bukti/(:num)', 'UserController::uploadPaymentProof/$1');
     $routes->post('pesanan/terima/(:num)', 'UserController::confirmReceived/$1');

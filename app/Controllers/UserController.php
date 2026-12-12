@@ -453,23 +453,64 @@ class UserController extends BaseController
 
     public function orders()
     {
-        $userId     = (int) session('user_id');
-        $orders     = (new OrderModel())->getCustomerOrders($userId);
-        $ratingRows = [];
-        if (! empty($orders)) {
-            $ratingModel = new \App\Models\OrderRatingModel();
-            $ratingModel->ensureTable();
-            $rows = $ratingModel->where('user_id', $userId)->findAll();
-            foreach ($rows as $r) {
-                $ratingRows[(int) $r['order_id']] = $r;
-            }
-        }
-
+        $userId = (int) session('user_id');
         return view('user/orders', [
             'title'      => 'Pesanan Saya - Seblak Nyemil Nyempil',
             'pageTitle'  => 'Pesanan Saya & Pelacakan Status',
-            'orders'     => $orders,
-            'ratingsMap' => $ratingRows,
+            'orders'     => (new OrderModel())->getCustomerOrders($userId),
+            'ratingsMap' => $this->getUserRatingsMap($userId),
+        ]);
+    }
+
+    public function ordersData()
+    {
+        $userId = (int) session('user_id');
+        $orders = (new OrderModel())->getCustomerOrders($userId);
+
+        return $this->response->setJSON([
+            'ok'        => true,
+            'count'     => count($orders),
+            'rows_html' => view('user/_orders_rows', [
+                'orders'     => $orders,
+                'ratingsMap' => $this->getUserRatingsMap($userId),
+            ]),
+        ]);
+    }
+
+    private function getUserRatingsMap(int $userId): array
+    {
+        $ratingModel = new \App\Models\OrderRatingModel();
+        $ratingModel->ensureTable();
+        $map = [];
+        foreach ($ratingModel->where('user_id', $userId)->findAll() as $r) {
+            $map[(int) $r['order_id']] = $r;
+        }
+        return $map;
+    }
+
+    public function orderStatusData(int $id)
+    {
+        $userId = (int) session('user_id');
+        $order  = (new OrderModel())->getOrderDetail($id);
+        if (! $order || (int) $order['user_id'] !== $userId) {
+            return $this->response->setStatusCode(404)->setJSON(['ok' => false]);
+        }
+
+        $rating = (new \App\Models\OrderRatingModel())->findByOrderId($id);
+        $st     = order_status_badge($order['status']);
+        $pst    = order_payment_badge($order);
+
+        return $this->response->setJSON([
+            'ok'            => true,
+            'status'        => $order['status'],
+            'status_label'  => $st['label'],
+            'status_badge'  => $st['badge'],
+            'payment_label' => $pst['label'],
+            'payment_badge' => $pst['badge'],
+            'tracking_html' => view('user/_order_tracking_panel', ['order' => $order]),
+            'admin_reply'   => $rating['admin_reply'] ?? '',
+            'replied_role'  => $rating['replied_role'] ?? '',
+            'replier_name'  => $rating['replier_name'] ?? '',
         ]);
     }
 
@@ -609,6 +650,25 @@ class UserController extends BaseController
             'pageTitle' => 'Dokumentasi Toko, Owner & Lokasi Outlet',
             'store'     => $store,
             'products'  => (new ProductModel())->where('is_available', 1)->findAll(8),
+        ]);
+    }
+
+    public function reviews()
+    {
+        $star        = $this->request->getGet('bintang');
+        $starFilter  = ($star !== null && $star !== '') ? (int) $star : null;
+        $ratingModel = new \App\Models\OrderRatingModel();
+
+        return view('shared/reviews_index', [
+            'title'         => 'Ulasan & Rating Pelanggan - Seblak Nyemil Nyempil',
+            'pageTitle'     => 'Rating & Ulasan Pelanggan',
+            'baseRoute'     => 'user',
+            'listRoute'     => 'user/ulasan',
+            'canReply'      => false,
+            'starFilter'    => $starFilter,
+            'onlyUnreplied' => false,
+            'ratingSummary' => $ratingModel->getStoreSummary(),
+            'reviews'       => $ratingModel->getReviewsList($starFilter, false),
         ]);
     }
 }

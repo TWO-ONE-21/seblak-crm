@@ -12,11 +12,14 @@
                 <i class="mdi mdi-account-outline"></i> Mode Tamu &bull; Login untuk Voucher Member
             </a>
         <?php endif; ?>
-        <?php if (! empty($ratingSummary['total_reviews'])): ?>
-            <span class="crm-badge warning" title="Rata-rata penilaian pelanggan">
-                <i class="mdi mdi-star"></i> <?= number_format((float) $ratingSummary['avg_rating'], 1, ',', '.') ?> (<?= (int) $ratingSummary['total_reviews'] ?> ulasan)
-            </span>
-        <?php endif; ?>
+        <a href="<?= site_url('user/ulasan') ?>" class="crm-badge warning" style="text-decoration:none;" title="Lihat semua rating dan ulasan pelanggan">
+            <i class="mdi mdi-star"></i>
+            <?php if (! empty($ratingSummary['total_reviews'])): ?>
+                <?= number_format((float) $ratingSummary['avg_rating'], 1, ',', '.') ?> (<?= (int) $ratingSummary['total_reviews'] ?> ulasan)
+            <?php else: ?>
+                Ulasan Pelanggan
+            <?php endif; ?>
+        </a>
         <?php foreach (array_slice($promos, 0, 2) as $pr): ?>
             <button type="button" class="crm-badge info" style="border:none; cursor:pointer;" data-copy-code="<?= esc($pr['code']) ?>" title="Klik untuk salin kode voucher <?= esc($pr['code']) ?>">
                 <i class="mdi mdi-ticket-percent-outline"></i>

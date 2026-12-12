@@ -113,6 +113,23 @@ class OwnerController extends BaseController
         ]);
     }
 
+    public function ordersData()
+    {
+        $status  = (string) ($this->request->getGet('status') ?? 'all');
+        $channel = (string) ($this->request->getGet('channel') ?? 'all');
+        $search  = (string) ($this->request->getGet('q') ?? '');
+        $orders  = (new OrderModel())->getOrdersWithDetails([
+            'status'  => $status,
+            'channel' => $channel,
+            'search'  => $search,
+        ]);
+
+        return $this->response->setJSON([
+            'ok'        => true,
+            'rows_html' => view('owner/_orders_rows', ['orders' => $orders]),
+        ]);
+    }
+
     public function orderDetail(int $id)
     {
         $order = (new OrderModel())->getOrderDetail($id);
@@ -124,6 +141,7 @@ class OwnerController extends BaseController
             'title'     => 'Detail Faktur ' . $order['invoice_code'],
             'pageTitle' => 'Detail Faktur ' . $order['invoice_code'],
             'order'     => $order,
+            'rating'    => (new \App\Models\OrderRatingModel())->findByOrderId($id),
         ]);
     }
 
@@ -199,6 +217,38 @@ class OwnerController extends BaseController
     {
         $res = (new \App\Libraries\PromotionCrudService())->deletePromo($id);
         return redirect()->to(site_url('owner/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
+    }
+
+    public function reviews()
+    {
+        $star          = $this->request->getGet('bintang');
+        $starFilter    = ($star !== null && $star !== '') ? (int) $star : null;
+        $onlyUnreplied = $this->request->getGet('belum_dibalas') === '1';
+        $ratingModel   = new \App\Models\OrderRatingModel();
+
+        return view('shared/reviews_index', [
+            'title'         => 'Rating & Ulasan - Owner',
+            'pageTitle'     => 'Rating & Ulasan Kepuasan Pelanggan',
+            'baseRoute'     => 'owner',
+            'listRoute'     => 'owner/ulasan',
+            'canReply'      => true,
+            'starFilter'    => $starFilter,
+            'onlyUnreplied' => $onlyUnreplied,
+            'ratingSummary' => $ratingModel->getStoreSummary(),
+            'reviews'       => $ratingModel->getReviewsList($starFilter, $onlyUnreplied),
+        ]);
+    }
+
+    public function replyReview(int $id)
+    {
+        $res = (new \App\Models\OrderRatingModel())->submitReplyWithNotification(
+            $id,
+            (int) session('user_id'),
+            'owner',
+            (string) $this->request->getPost('admin_reply')
+        );
+
+        return redirect()->back()->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 
     public function storeProfile()

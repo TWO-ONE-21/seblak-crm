@@ -75,4 +75,10 @@
         </table>
     </div>
 </section>
+
+<?= view('shared/order_rating_box', [
+    'baseRoute' => 'owner',
+    'order'     => $order,
+    'rating'    => $rating ?? null,
+]) ?>
 <?= $this->endSection() ?>

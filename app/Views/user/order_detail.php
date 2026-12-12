@@ -14,7 +14,7 @@ $stepIndex = match ($order['status']) {
 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
     <a href="<?= site_url('user/pesanan') ?>" class="btn-crm btn-crm-outline btn-crm-sm"><i class="mdi mdi-arrow-left"></i> Kembali</a>
     <div style="display:flex; gap:0.5rem; align-items:center;">
-        <span class="crm-badge <?= esc($st['badge']) ?>"><?= esc($st['label']) ?></span>
+        <span id="user-order-top-status" class="crm-badge <?= esc($st['badge']) ?>"><?= esc($st['label']) ?></span>
         <a href="<?= site_url('user/pesanan/struk/' . $order['id']) ?>" target="_blank" class="btn-crm btn-crm-outline btn-crm-sm"><i class="mdi mdi-printer"></i> Cetak Faktur</a>
     </div>
 </div>
@@ -22,37 +22,8 @@ $stepIndex = match ($order['status']) {
 <?= $this->include('shared/qris_box') ?>
 <?= view('shared/transfer_box', ['order' => $order, 'canUploadProof' => true]) ?>
 
-<section class="crm-card" style="margin-bottom:1.25rem;">
-    <h2 class="crm-card-title">Status Pesanan <?= esc($order['invoice_code']) ?></h2>
-
-    <?php if ($order['status'] === 'cancelled'): ?>
-        <div class="crm-alert error" style="margin-top:0.85rem;">Pesanan ini dibatalkan: <?= esc($order['tracking_note'] ?: '-') ?></div>
-    <?php else: ?>
-        <div class="order-stepper">
-            <div class="step-box <?= $stepIndex > 1 ? 'done' : ($stepIndex === 1 ? 'current' : '') ?>">1. Menunggu Konfirmasi</div>
-            <div class="step-box <?= $stepIndex > 2 ? 'done' : ($stepIndex === 2 ? 'current' : '') ?>">2. Diproses di Dapur</div>
-            <div class="step-box <?= $stepIndex > 3 ? 'done' : ($stepIndex === 3 ? 'current' : '') ?>">
-                3. <?= $order['fulfillment_type'] === 'delivery' ? 'Sedang Diantar Kurir' : 'Siap Diambil' ?>
-            </div>
-            <div class="step-box <?= $stepIndex === 4 ? 'done' : '' ?>">4. Selesai Diterima</div>
-        </div>
-    <?php endif; ?>
-
-    <p style="margin:0.5rem 0; font-size:0.9rem;">
-        <strong>Info Pengiriman / Driver:</strong> <?= esc($order['tracking_note'] ?: '-') ?>
-    </p>
-
-    <?php if (in_array($order['status'], ['delivering', 'ready_for_pickup'], true)): ?>
-        <div class="crm-alert info" style="justify-content:space-between; flex-wrap:wrap; margin-top:0.9rem; margin-bottom:0;">
-            <span>Pesanan sudah <?= $order['status'] === 'delivering' ? 'dikirim oleh driver kurir' : 'siap diambil' ?>. Klik tombol jika pesanan sudah Anda terima:</span>
-            <form action="<?= site_url('user/pesanan/terima/' . $order['id']) ?>" method="post" style="margin:0;">
-                <?= csrf_field() ?>
-                <button type="submit" class="btn-crm btn-crm-success">
-                    <i class="mdi mdi-check-decagram"></i> Pesanan Diterima
-                </button>
-            </form>
-        </div>
-    <?php endif; ?>
+<section class="crm-card" style="margin-bottom:1.25rem;" id="order-tracking-panel">
+    <?= view('user/_order_tracking_panel', ['order' => $order]) ?>
 </section>
 
 <div class="split-2">
@@ -81,7 +52,7 @@ $stepIndex = match ($order['status']) {
         <p style="margin:0.25rem 0;"><strong>Alamat:</strong> <?= esc($order['shipping_address']) ?></p>
         <p style="margin:0.25rem 0;"><strong>Metode:</strong> <?= esc(payment_method_label($order['payment_method'])) ?>
             <?php $pst = order_payment_badge($order); ?>
-            <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.35rem;"><?= esc($pst['label']) ?></span>
+            <span id="user-order-payment-badge" class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.35rem;"><?= esc($pst['label']) ?></span>
         </p>
         <?php if ($order['payment_method'] === 'transfer' && ($tb = transfer_bank_info($order['transfer_bank'] ?? null))): ?>
             <p style="margin:0.25rem 0;"><strong>Bank Tujuan:</strong> <?= esc($tb['name']) ?> (<?= esc($tb['account']) ?>)</p>
@@ -113,6 +84,15 @@ $stepIndex = match ($order['status']) {
             </div>
             <p style="margin:0; font-size:0.9rem;"><?= esc($rating['review_text'] ?: 'Pelanggan tidak menulis komentar tambahan.') ?></p>
             <small style="display:block; margin-top:0.35rem; color:var(--text-muted);">Dinilai pada <?= esc(indo_date($rating['created_at'], true)) ?></small>
+            <?php if (! empty($rating['admin_reply'])): ?>
+                <div style="margin-top:0.75rem; padding:0.75rem 0.9rem; border-radius:10px; background:var(--bg-subtle); border-left:3px solid var(--brand);">
+                    <strong style="font-size:0.83rem; color:var(--brand); display:block; margin-bottom:0.2rem;">
+                        <i class="mdi mdi-reply"></i> Balasan <?= esc(ucfirst((string) ($rating['replied_role'] ?? 'Admin'))) ?>
+                        <?= ! empty($rating['replier_name']) ? '(' . esc($rating['replier_name']) . ')' : '' ?>
+                    </strong>
+                    <p style="margin:0; font-size:0.88rem;"><?= esc($rating['admin_reply']) ?></p>
+                </div>
+            <?php endif; ?>
         <?php else: ?>
             <p style="margin:0 0 0.75rem; font-size:0.86rem; color:var(--text-muted);">Bagaimana rasa seblak dan pelayanan kami? Penilaian Anda sangat membantu peningkatan layanan CRM.</p>
             <form action="<?= site_url('user/pesanan/rating/' . $order['id']) ?>" method="post">
@@ -137,4 +117,41 @@ $stepIndex = match ($order['status']) {
         <?php endif; ?>
     </section>
 <?php endif; ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+    var trackingPanel = document.getElementById('order-tracking-panel');
+    var topBadge = document.getElementById('user-order-top-status');
+    var payBadge = document.getElementById('user-order-payment-badge');
+    var lastTracking = trackingPanel ? trackingPanel.innerHTML : '';
+    var initialStatus = <?= json_encode($order['status']) ?>;
+    var initialReply = <?= json_encode((string) ($rating['admin_reply'] ?? '')) ?>;
+
+    if (typeof window.crmStartPolling === 'function') {
+        window.crmStartPolling(<?= json_encode(site_url('user/pesanan/status/' . $order['id'])) ?>, function (json) {
+            if (trackingPanel && typeof json.tracking_html === 'string' && json.tracking_html !== lastTracking) {
+                lastTracking = json.tracking_html;
+                trackingPanel.innerHTML = json.tracking_html;
+            }
+            if (topBadge && json.status_label) {
+                topBadge.className = 'crm-badge ' + (json.status_badge || 'info');
+                topBadge.textContent = json.status_label;
+            }
+            if (payBadge && json.payment_label) {
+                payBadge.className = 'crm-badge ' + (json.payment_badge || 'warning');
+                payBadge.textContent = json.payment_label;
+            }
+            if (initialStatus !== 'completed' && json.status === 'completed') {
+                window.location.reload();
+                return;
+            }
+            if (json.admin_reply && json.admin_reply !== initialReply) {
+                window.location.reload();
+            }
+        }, 5000);
+    }
+})();
+</script>
 <?= $this->endSection() ?>

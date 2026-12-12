@@ -32,6 +32,7 @@ $isActive = static function (string $prefix) use ($uri): string {
             <li><a class="crm-nav-link <?= $isActive('owner/transaksi') ?>" href="<?= site_url('owner/transaksi') ?>"><i class="mdi mdi-truck-delivery-outline"></i> <span>Transaksi &amp; Pengiriman</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/produk') ?>" href="<?= site_url('owner/produk') ?>"><i class="mdi mdi-food-outline"></i> <span>Katalog Produk</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/promo') ?>" href="<?= site_url('owner/promo') ?>"><i class="mdi mdi-ticket-percent-outline"></i> <span>Kampanye &amp; Promo</span></a></li>
+            <li><a class="crm-nav-link <?= $isActive('owner/ulasan') ?>" href="<?= site_url('owner/ulasan') ?>"><i class="mdi mdi-star-outline"></i> <span>Rating &amp; Ulasan</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('owner/profil') ?>" href="<?= site_url('owner/profil') ?>"><i class="mdi mdi-store-cog-outline"></i> <span>Profil &amp; Target Toko</span></a></li>
             <li class="crm-nav-section">Pelaporan &amp; UMKM</li>
             <li><a class="crm-nav-link <?= $isActive('owner/laporan') ?>" href="<?= site_url('owner/laporan') ?>"><i class="mdi mdi-printer-outline"></i> <span>Laporan Penjualan</span></a></li>
@@ -46,6 +47,7 @@ $isActive = static function (string $prefix) use ($uri): string {
             <li><a class="crm-nav-link <?= $isActive('admin/pelanggan') ?>" href="<?= site_url('admin/pelanggan') ?>"><i class="mdi mdi-account-group-outline"></i> <span>Data Pelanggan</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('admin/keranjang') ?>" href="<?= site_url('admin/keranjang') ?>"><i class="mdi mdi-cart-heart"></i> <span>Data Keranjang</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('admin/promo') ?>" href="<?= site_url('admin/promo') ?>"><i class="mdi mdi-ticket-percent-outline"></i> <span>Kampanye &amp; Promo</span></a></li>
+            <li><a class="crm-nav-link <?= $isActive('admin/ulasan') ?>" href="<?= site_url('admin/ulasan') ?>"><i class="mdi mdi-star-outline"></i> <span>Rating &amp; Ulasan</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('dokumentasi') ?>" href="<?= site_url('dokumentasi') ?>"><i class="mdi mdi-image-multiple-outline"></i> <span>Dokumentasi UMKM</span></a></li>
 
         <?php else: ?>
@@ -63,6 +65,7 @@ $isActive = static function (string $prefix) use ($uri): string {
                 <li><a class="crm-nav-link <?= $isActive('user/promo') ?>" href="<?= site_url('user/promo') ?>"><i class="mdi mdi-ticket-percent-outline"></i> <span>Promo Tersedia</span></a></li>
                 <li><a class="crm-nav-link <?= $isActive('user/profil') ?>" href="<?= site_url('user/profil') ?>"><i class="mdi mdi-account-outline"></i> <span>Profil &amp; Riwayat</span></a></li>
             <?php endif; ?>
+            <li><a class="crm-nav-link <?= $isActive('user/ulasan') ?>" href="<?= site_url('user/ulasan') ?>"><i class="mdi mdi-star-outline"></i> <span>Ulasan Pelanggan</span></a></li>
             <li><a class="crm-nav-link <?= $isActive('user/dokumentasi') ?>" href="<?= site_url('user/dokumentasi') ?>"><i class="mdi mdi-image-multiple-outline"></i> <span>Dokumentasi UMKM</span></a></li>
             <?php if ($role === 'guest'): ?>
                 <li class="crm-nav-section">Akun Member</li>

@@ -1,21 +1,19 @@
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('content') ?>
-<?php if (($pendingTransferProofs ?? 0) > 0): ?>
-    <div class="crm-alert info" style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
-        <div>
-            <strong><i class="mdi mdi-bell-ring-outline"></i> Ada <?= (int) $pendingTransferProofs ?> bukti transfer menunggu verifikasi admin.</strong>
-            <span style="display:block; font-size:0.85rem;">Pelanggan sudah mengunggah bukti transfer. Segera cek mutasi &amp; konfirmasi pesanan.</span>
-        </div>
-        <a href="<?= site_url('admin/transaksi?payment=proof_uploaded') ?>" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-bank-check"></i> Cek Bukti Transfer</a>
+<div id="admin-dash-proof-banner" class="crm-alert info" style="display:<?= ($pendingTransferProofs ?? 0) > 0 ? 'flex' : 'none' ?>; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:1rem;">
+    <div>
+        <strong><i class="mdi mdi-bell-ring-outline"></i> Ada <span id="admin-dash-proof-count"><?= (int) ($pendingTransferProofs ?? 0) ?></span> bukti transfer menunggu verifikasi admin.</strong>
+        <span style="display:block; font-size:0.85rem;">Pelanggan sudah mengunggah bukti transfer. Segera cek mutasi &amp; konfirmasi pesanan.</span>
     </div>
-<?php endif; ?>
+    <a href="<?= site_url('admin/transaksi?payment=proof_uploaded') ?>" class="btn-crm btn-crm-primary btn-crm-sm"><i class="mdi mdi-bank-check"></i> Cek Bukti Transfer</a>
+</div>
 
 <section class="kpi-grid">
     <article class="kpi-card">
         <div>
             <div class="kpi-label">Menunggu Verifikasi</div>
-            <div class="kpi-value"><?= (int) $pendingCount ?> Pesanan</div>
+            <div class="kpi-value"><span id="kpi-pending-val"><?= (int) $pendingCount ?></span> Pesanan</div>
             <div class="kpi-sub">Perlu konfirmasi admin</div>
         </div>
         <span class="kpi-icon warning"><i class="mdi mdi-clock-alert-outline"></i></span>
@@ -24,7 +22,7 @@
     <article class="kpi-card">
         <div>
             <div class="kpi-label">Diproses / Diantar</div>
-            <div class="kpi-value"><?= (int) $activeCount ?> Pesanan</div>
+            <div class="kpi-value"><span id="kpi-active-val"><?= (int) $activeCount ?></span> Pesanan</div>
             <div class="kpi-sub">Aktif di dapur / kurir</div>
         </div>
         <span class="kpi-icon info"><i class="mdi mdi-moped-outline"></i></span>
@@ -33,8 +31,8 @@
     <article class="kpi-card">
         <div>
             <div class="kpi-label">Selesai Hari Ini</div>
-            <div class="kpi-value"><?= (int) $todayOrders ?> Transaksi</div>
-            <div class="kpi-sub">Omzet: <?= rupiah($todayRevenue) ?></div>
+            <div class="kpi-value"><span id="kpi-today-orders"><?= (int) $todayOrders ?></span> Transaksi</div>
+            <div class="kpi-sub">Omzet: <span id="kpi-today-rev"><?= rupiah($todayRevenue) ?></span></div>
         </div>
         <span class="kpi-icon success"><i class="mdi mdi-check-circle-outline"></i></span>
     </article>
@@ -42,7 +40,7 @@
     <article class="kpi-card">
         <div>
             <div class="kpi-label">Keranjang Belum Checkout</div>
-            <div class="kpi-value"><?= (int) ($activeCartCount ?? 0) ?> Pelanggan</div>
+            <div class="kpi-value"><span id="kpi-cart-val"><?= (int) ($activeCartCount ?? 0) ?></span> Pelanggan</div>
             <div class="kpi-sub"><a href="<?= site_url('admin/keranjang') ?>">Lihat Data Keranjang</a></div>
         </div>
         <span class="kpi-icon warning"><i class="mdi mdi-cart-heart"></i></span>
@@ -51,8 +49,8 @@
     <article class="kpi-card">
         <div>
             <div class="kpi-label">Rating CRM Toko</div>
-            <div class="kpi-value"><?= number_format((float) ($ratingSummary['avg_rating'] ?? 0), 1, ',', '.') ?> / 5,0</div>
-            <div class="kpi-sub"><?= (int) ($ratingSummary['total_reviews'] ?? 0) ?> ulasan masuk</div>
+            <div class="kpi-value"><span id="kpi-rating-val"><?= number_format((float) ($ratingSummary['avg_rating'] ?? 0), 1, ',', '.') ?></span> / 5,0</div>
+            <div class="kpi-sub"><span id="kpi-rating-sub"><?= (int) ($ratingSummary['total_reviews'] ?? 0) ?></span> ulasan masuk</div>
         </div>
         <span class="kpi-icon info"><i class="mdi mdi-star-circle-outline"></i></span>
     </article>
@@ -78,19 +76,8 @@
         <div tabindex="0" role="region" aria-label="Antrean Pesanan Admin" class="table-wrapper">
             <table class="crm-table">
                 <thead><tr><th>Faktur</th><th>Pelanggan</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
-                <tbody>
-                    <?php foreach ($recentOrders as $ord): $st = order_status_badge($ord['status']); $pst = order_payment_badge($ord); ?>
-                        <tr>
-                            <td><strong><?= esc($ord['invoice_code']) ?></strong></td>
-                            <td><?= esc($ord['customer_name'] ?? '-') ?></td>
-                            <td><?= rupiah($ord['total_amount']) ?></td>
-                            <td>
-                                <span class="crm-badge <?= esc($st['badge']) ?>"><?= esc($st['label']) ?></span>
-                                <span class="crm-badge <?= esc($pst['badge']) ?>" style="margin-left:0.2rem;"><?= esc($pst['label']) ?></span>
-                            </td>
-                            <td><a href="<?= site_url('admin/transaksi/' . $ord['id']) ?>" class="btn-crm btn-crm-outline btn-crm-sm">Proses</a></td>
-                        </tr>
-                    <?php endforeach; ?>
+                <tbody id="admin-dash-recent-tbody">
+                    <?= view('admin/_dashboard_recent_rows', ['recentOrders' => $recentOrders]) ?>
                 </tbody>
             </table>
         </div>
@@ -127,4 +114,39 @@
     'ratingSummary' => $ratingSummary ?? ['avg_rating' => 0, 'total_reviews' => 0],
     'recentReviews' => $recentReviews ?? [],
 ]) ?>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+(function () {
+    var tbody = document.getElementById('admin-dash-recent-tbody');
+    var lastRows = tbody ? tbody.innerHTML : '';
+    var banner = document.getElementById('admin-dash-proof-banner');
+    var proofCnt = document.getElementById('admin-dash-proof-count');
+    if (typeof window.crmStartPolling === 'function') {
+        window.crmStartPolling(<?= json_encode(site_url('admin/dashboard/data')) ?>, function (json) {
+            var setTxt = function (id, val) {
+                var el = document.getElementById(id);
+                if (el && val !== undefined) el.textContent = String(val);
+            };
+            setTxt('kpi-pending-val', json.pendingCount);
+            setTxt('kpi-active-val', json.activeCount);
+            setTxt('kpi-today-orders', json.todayOrders);
+            setTxt('kpi-today-rev', json.todayRevenueFmt);
+            setTxt('kpi-cart-val', json.activeCartCount);
+            setTxt('kpi-rating-val', json.avgRatingFmt);
+            setTxt('kpi-rating-sub', json.totalReviews);
+            if (banner && proofCnt && json.pendingTransferProofs !== undefined) {
+                var p = Number(json.pendingTransferProofs || 0);
+                proofCnt.textContent = String(p);
+                banner.style.display = p > 0 ? 'flex' : 'none';
+            }
+            if (tbody && typeof json.recent_orders_html === 'string' && json.recent_orders_html !== lastRows) {
+                lastRows = json.recent_orders_html;
+                tbody.innerHTML = json.recent_orders_html;
+            }
+        }, 5000);
+    }
+})();
+</script>
 <?= $this->endSection() ?>

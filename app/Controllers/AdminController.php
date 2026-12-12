@@ -13,7 +13,7 @@ use App\Models\UserModel;
 
 class AdminController extends BaseController
 {
-    public function dashboard()
+    private function getDashboardMetrics(): array
     {
         $db    = db_connect();
         $today = date('Y-m-d');
@@ -30,11 +30,9 @@ class AdminController extends BaseController
         $orderModel  = new OrderModel();
         $ratingModel = new \App\Models\OrderRatingModel();
 
-        return view('admin/dashboard', [
-            'title'                 => 'Dashboard Operasional - Admin',
-            'pageTitle'             => 'Dashboard Operasional & Kasir',
-            'pendingCount'          => $pendingCount,
-            'activeCount'           => $activeCount,
+        return [
+            'pendingCount'          => (int) $pendingCount,
+            'activeCount'           => (int) $activeCount,
             'todayOrders'           => (int) ($todayAgg['cnt'] ?? 0),
             'todayRevenue'          => (int) ($todayAgg['rev'] ?? 0),
             'activeCartCount'       => (new \App\Models\CustomerCartModel())->countActiveCarts(),
@@ -43,6 +41,32 @@ class AdminController extends BaseController
             'recentReviews'         => $ratingModel->getRecentReviews(5),
             'lowStocks'             => (new ProductModel())->where('stock <=', 15)->orderBy('stock', 'ASC')->findAll(6),
             'recentOrders'          => array_slice($orderModel->getOrdersWithDetails(), 0, 8),
+        ];
+    }
+
+    public function dashboard()
+    {
+        return view('admin/dashboard', array_merge([
+            'title'     => 'Dashboard Operasional - Admin',
+            'pageTitle' => 'Dashboard Operasional & Kasir',
+        ], $this->getDashboardMetrics()));
+    }
+
+    public function dashboardData()
+    {
+        $m = $this->getDashboardMetrics();
+
+        return $this->response->setJSON([
+            'ok'                    => true,
+            'pendingCount'          => $m['pendingCount'],
+            'activeCount'           => $m['activeCount'],
+            'todayOrders'           => $m['todayOrders'],
+            'todayRevenueFmt'       => rupiah($m['todayRevenue']),
+            'activeCartCount'       => $m['activeCartCount'],
+            'pendingTransferProofs' => $m['pendingTransferProofs'],
+            'avgRatingFmt'          => number_format((float) $m['ratingSummary']['avg_rating'], 1, ',', '.'),
+            'totalReviews'          => (int) $m['ratingSummary']['total_reviews'],
+            'recent_orders_html'    => view('admin/_dashboard_recent_rows', ['recentOrders' => $m['recentOrders']]),
         ]);
     }
 
@@ -71,6 +95,27 @@ class AdminController extends BaseController
         ]);
     }
 
+    public function ordersData()
+    {
+        $status     = (string) ($this->request->getGet('status') ?? 'all');
+        $channel    = (string) ($this->request->getGet('channel') ?? 'all');
+        $payment    = (string) ($this->request->getGet('payment') ?? 'all');
+        $search     = (string) ($this->request->getGet('q') ?? '');
+        $orderModel = new OrderModel();
+        $orders     = $orderModel->getOrdersWithDetails([
+            'status'  => $status,
+            'channel' => $channel,
+            'payment' => $payment,
+            'search'  => $search,
+        ]);
+
+        return $this->response->setJSON([
+            'ok'             => true,
+            'pending_proofs' => $orderModel->countPendingTransferProofs(),
+            'rows_html'      => view('admin/_orders_rows', ['orders' => $orders]),
+        ]);
+    }
+
     public function orderDetail(int $id)
     {
         $order = (new OrderModel())->getOrderDetail($id);
@@ -82,6 +127,7 @@ class AdminController extends BaseController
             'title'     => 'Detail Pesanan ' . $order['invoice_code'],
             'pageTitle' => 'Kelola Pesanan ' . $order['invoice_code'],
             'order'     => $order,
+            'rating'    => (new \App\Models\OrderRatingModel())->findByOrderId($id),
         ]);
     }
 
@@ -427,5 +473,37 @@ class AdminController extends BaseController
     {
         $res = (new \App\Libraries\PromotionCrudService())->deletePromo($id);
         return redirect()->to(site_url('admin/promo'))->with($res['ok'] ? 'success' : 'error', $res['message']);
+    }
+
+    public function reviews()
+    {
+        $star          = $this->request->getGet('bintang');
+        $starFilter    = ($star !== null && $star !== '') ? (int) $star : null;
+        $onlyUnreplied = $this->request->getGet('belum_dibalas') === '1';
+        $ratingModel   = new \App\Models\OrderRatingModel();
+
+        return view('shared/reviews_index', [
+            'title'         => 'Rating & Ulasan - Admin',
+            'pageTitle'     => 'Rating & Ulasan Pelanggan',
+            'baseRoute'     => 'admin',
+            'listRoute'     => 'admin/ulasan',
+            'canReply'      => true,
+            'starFilter'    => $starFilter,
+            'onlyUnreplied' => $onlyUnreplied,
+            'ratingSummary' => $ratingModel->getStoreSummary(),
+            'reviews'       => $ratingModel->getReviewsList($starFilter, $onlyUnreplied),
+        ]);
+    }
+
+    public function replyReview(int $id)
+    {
+        $res = (new \App\Models\OrderRatingModel())->submitReplyWithNotification(
+            $id,
+            (int) session('user_id'),
+            'admin',
+            (string) $this->request->getPost('admin_reply')
+        );
+
+        return redirect()->back()->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 }

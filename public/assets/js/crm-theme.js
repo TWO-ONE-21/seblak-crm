@@ -759,4 +759,16 @@
     pollNotifications();
     setInterval(pollNotifications, 5000);
   }
+
+  window.crmStartPolling = function (url, onData, intervalMs) {
+    if (!url || typeof onData !== 'function') return;
+    setInterval(function () {
+      fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (json) {
+          if (json && json.ok) onData(json);
+        })
+        .catch(function () {});
+    }, intervalMs || 5000);
+  };
 })();
