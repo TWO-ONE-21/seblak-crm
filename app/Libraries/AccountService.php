@@ -68,6 +68,7 @@ class AccountService
             $payload['password_hash'] = password_hash($rawPwd, PASSWORD_DEFAULT);
             $payload['role']          = $defaultRole;
             $model->insert($payload);
+            $payload['id'] = (int) $model->getInsertID();
             return ['ok' => true, 'user' => $payload];
         }
 
@@ -85,6 +86,7 @@ class AccountService
             ]);
         }
 
+        $payload['id'] = $userId;
         return ['ok' => true, 'user' => $payload];
     }
 }

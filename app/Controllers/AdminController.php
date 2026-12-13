@@ -416,6 +416,28 @@ class AdminController extends BaseController
                 ->with('error', implode(' ', $res['errors']));
         }
 
+        $newUser   = $res['user'] ?? [];
+        $newUserId = (int) ($newUser['id'] ?? 0);
+        $name      = (string) ($newUser['name'] ?? 'Member Baru');
+        $username  = (string) ($newUser['username'] ?? '');
+        $notif     = new \App\Models\NotificationModel();
+        $notif->pushForRole(
+            'owner',
+            'Member Baru Didaftarkan',
+            'Admin mendaftarkan member baru: ' . $name . ($username !== '' ? ' (@' . $username . ')' : '') . '.',
+            $newUserId > 0 ? 'owner/pelanggan/' . $newUserId : 'owner/pelanggan',
+            'info'
+        );
+        if ($newUserId > 0) {
+            $notif->pushForUser(
+                $newUserId,
+                'Selamat Datang Member Baru!',
+                'Akun member Anda telah didaftarkan oleh admin. Silakan lihat promo & menu terbaru kami.',
+                'user/promo',
+                'success'
+            );
+        }
+
         return redirect()->to(site_url('admin/pelanggan'))
             ->with('success', 'Member baru berhasil didaftarkan (kata sandi awal: user123).');
     }

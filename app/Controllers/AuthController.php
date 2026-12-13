@@ -112,6 +112,38 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('errors', $res['errors']);
         }
 
+        $newUser   = $res['user'] ?? [];
+        $newUserId = (int) ($newUser['id'] ?? 0);
+        $name      = (string) ($newUser['name'] ?? 'Member Baru');
+        $username  = (string) ($newUser['username'] ?? '');
+        $phone     = (string) ($newUser['phone'] ?? '');
+        $detail    = $name . ($username !== '' ? ' (@' . $username . ')' : '') . ($phone !== '' ? ' • ' . $phone : '');
+
+        $notif = new \App\Models\NotificationModel();
+        $notif->pushForRole(
+            'admin',
+            'Member Baru Mendaftar',
+            $detail . ' baru saja mendaftar sebagai member.',
+            $newUserId > 0 ? 'admin/pelanggan/' . $newUserId : 'admin/pelanggan',
+            'success'
+        );
+        $notif->pushForRole(
+            'owner',
+            'Member Baru Mendaftar',
+            $detail . ' baru saja mendaftar sebagai member.',
+            $newUserId > 0 ? 'owner/pelanggan/' . $newUserId : 'owner/pelanggan',
+            'success'
+        );
+        if ($newUserId > 0) {
+            $notif->pushForUser(
+                $newUserId,
+                'Selamat Datang Member Baru!',
+                'Akun Anda berhasil didaftarkan. Cek voucher promo termasuk NONMEMBER2K untuk pesanan pertama.',
+                'user/promo',
+                'success'
+            );
+        }
+
         return redirect()->to(site_url('login'))
             ->with('success', 'Registrasi member berhasil! Silakan login dengan akun Anda.');
     }
