@@ -76,11 +76,6 @@ if (! function_exists('transfer_bank_info')) {
 }
 
 if (! function_exists('order_payment_badge')) {
-    /**
-     * Kembalikan status badge pembayaran terpadu untuk QRIS dan Transfer Bank.
-     *
-     * @return array{label: string, badge: string}
-     */
     function order_payment_badge(array $order): array
     {
         $method = (string) ($order['payment_method'] ?? 'cod');
@@ -100,11 +95,6 @@ if (! function_exists('order_payment_badge')) {
 }
 
 if (! function_exists('cart_summary')) {
-    /**
-     * Ringkas isi keranjang session menjadi item terformat, total qty, dan subtotal.
-     *
-     * @return array{items: list<array<string, mixed>>, count: int, subtotal: int}
-     */
     function cart_summary(?array $cart = null): array
     {
         $cart ??= (session('cart') ?? []);
@@ -143,9 +133,6 @@ if (! function_exists('cart_summary')) {
 }
 
 if (! function_exists('asset_url')) {
-    /**
-     * Kembalikan base_url aset publik beserta query versi filemtime agar browser selalu memuat revisi terbaru.
-     */
     function asset_url(string $relativePath): string
     {
         $clean   = ltrim($relativePath, '/');

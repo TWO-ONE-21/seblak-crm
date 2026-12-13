@@ -67,9 +67,6 @@ class OrderRatingModel extends Model
             ->getRowArray() ?: null;
     }
 
-    /**
-     * @return array{avg_rating: float, total_reviews: int, breakdown: array<int, int>}
-     */
     public function getStoreSummary(): array
     {
         $this->ensureTable();
@@ -98,9 +95,6 @@ class OrderRatingModel extends Model
         ];
     }
 
-    /**
-     * @return array<int, array{avg_rating: float, review_count: int}>
-     */
     public function getProductRatingStats(): array
     {
         $this->ensureTable();
@@ -197,9 +191,6 @@ class OrderRatingModel extends Model
         return $this->find($ratingId);
     }
 
-    /**
-     * @return array{ok: bool, message: string, order_id: ?int}
-     */
     public function submitReplyWithNotification(int $ratingId, int $staffId, string $staffRole, string $replyText): array
     {
         $clean = trim($replyText);
