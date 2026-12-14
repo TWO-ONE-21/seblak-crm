@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Libraries\AccountService;
+use App\Libraries\ComplaintService;
+use App\Models\ComplaintModel;
 use App\Models\OrderItemModel;
 use App\Models\OrderModel;
 use App\Models\ProductModel;
@@ -358,6 +360,7 @@ class UserController extends BaseController
         session()->remove('cart');
         if ($userId > 0) {
             (new \App\Models\CustomerCartModel())->clearUserCart($userId);
+            (new \App\Libraries\CustomerCrmService())->syncAfterOrderEvent($userId, false);
         }
 
         $notif      = new \App\Models\NotificationModel();
@@ -419,6 +422,9 @@ class UserController extends BaseController
             ->with('success', 'Bukti transfer berhasil dikirim! Admin akan segera memverifikasi pembayaran Anda.');
     }
 
+    /**
+     * @return array{ok: bool, path: ?string, error: ?string}
+     */
     private function saveUploadedPaymentProof(bool $required): array
     {
         $file = $this->request->getFile('payment_proof');
@@ -591,6 +597,7 @@ class UserController extends BaseController
         }
 
         $orderModel->update($id, $updateData);
+        (new \App\Libraries\CustomerCrmService())->syncAfterOrderEvent((int) $order['user_id'], true);
 
         return redirect()->to(site_url('user/pesanan/' . $id))
             ->with('success', 'Terima kasih! Pesanan selesai diterima dan poin loyalitas RFM Anda otomatis terbarui.');
@@ -667,5 +674,82 @@ class UserController extends BaseController
             'ratingSummary' => $ratingModel->getStoreSummary(),
             'reviews'       => $ratingModel->getReviewsList($starFilter, false),
         ]);
+    }
+
+    public function complaints()
+    {
+        $userId = (int) session('user_id');
+        $model  = new ComplaintModel();
+
+        return view('user/complaints', [
+            'title'      => 'Pusat Bantuan & Komplain - Seblak Nyemil Nyempil',
+            'pageTitle'  => 'Pusat Bantuan & Tiket Komplain',
+            'complaints' => $model->getList(['user_id' => $userId], 50),
+            'counts'     => $model->countByStatus($userId),
+            'orders'     => (new OrderModel())->getCustomerOrders($userId),
+            'categories' => ComplaintModel::CATEGORIES,
+            'priorities' => ComplaintModel::PRIORITIES,
+            'statusMeta' => ComplaintModel::STATUS_META,
+        ]);
+    }
+
+    public function createComplaint()
+    {
+        $userId  = (int) session('user_id');
+        $service = new ComplaintService();
+        $upload  = $service->handleAttachmentUpload($this->request);
+        if (! $upload['ok']) {
+            return redirect()->back()->withInput()->with('error', $upload['error']);
+        }
+
+        $res = $service->createTicket([
+            'user_id'     => $userId,
+            'order_id'    => $this->request->getPost('order_id'),
+            'channel'     => 'web',
+            'category'    => $this->request->getPost('category') ?: 'Pesanan & Menu',
+            'subject'     => $this->request->getPost('subject'),
+            'description' => $this->request->getPost('description'),
+            'priority'    => $this->request->getPost('priority') ?: 'normal',
+        ], $upload['path']);
+
+        if (! $res['ok']) {
+            return redirect()->back()->withInput()->with('error', $res['message']);
+        }
+
+        return redirect()->to(site_url('user/komplain/' . $res['complaint_id']))
+            ->with('success', $res['message']);
+    }
+
+    public function complaintDetail(int $id)
+    {
+        $data = (new ComplaintService())->getDetailViewData($id);
+        if (! $data || (int) $data['ticket']['user_id'] !== (int) session('user_id')) {
+            return redirect()->to(site_url('user/komplain'))->with('error', 'Tiket komplain tidak ditemukan.');
+        }
+
+        return view('shared/complaint_detail', array_merge($data, [
+            'title'     => 'Tiket ' . $data['ticket']['ticket_code'] . ' - Seblak Nyemil Nyempil',
+            'pageTitle' => 'Detail Tiket Komplain ' . $data['ticket']['ticket_code'],
+            'baseRoute' => 'user',
+        ]));
+    }
+
+    public function replyComplaint(int $id)
+    {
+        $ticket = (new ComplaintModel())->find($id);
+        if (! $ticket || (int) $ticket['user_id'] !== (int) session('user_id')) {
+            return redirect()->to(site_url('user/komplain'))->with('error', 'Tiket komplain tidak ditemukan.');
+        }
+
+        $res = (new ComplaintService())->addReply(
+            $id,
+            (int) session('user_id'),
+            'customer',
+            (string) $this->request->getPost('message'),
+            'web',
+            null
+        );
+
+        return redirect()->to(site_url('user/komplain/' . $id))->with($res['ok'] ? 'success' : 'error', $res['message']);
     }
 }

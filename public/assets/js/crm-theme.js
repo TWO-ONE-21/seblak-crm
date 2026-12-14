@@ -579,6 +579,7 @@
   });
   }
 
+  // Live notification bell & auto-dismissing top-right clickable toast
   var notifWrap = document.getElementById('nav-notif-wrap');
   if (notifWrap) {
     var notifBtn = document.getElementById('nav-notif-btn');

@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AccountService;
+use App\Libraries\ActivityLogger;
 use App\Models\UserModel;
 
 class AuthController extends BaseController
@@ -39,8 +40,26 @@ class AuthController extends BaseController
         $user      = $userModel->findByLogin($identity);
 
         if (! $user || ! password_verify($password, $user['password_hash'])) {
+            ActivityLogger::record('auth', 'login_failed', 'Percobaan login gagal untuk identitas: ' . $identity, 'users', $user ? (int) $user['id'] : null);
             return redirect()->back()->withInput()->with('error', 'Username atau password salah.');
         }
+
+        if ((int) ($user['is_active'] ?? 1) !== 1) {
+            ActivityLogger::record(
+                'auth',
+                'login_blocked',
+                'Login ditolak karena akun ' . $user['name'] . ' (@' . $user['username'] . ') berstatus nonaktif.',
+                'users',
+                (int) $user['id'],
+                [],
+                (int) $user['id'],
+                $user['name'],
+                $user['role']
+            );
+            return redirect()->back()->withInput()->with('error', 'Akun Anda berstatus nonaktif. Hubungi Owner atau Admin untuk informasi lebih lanjut.');
+        }
+
+        $userModel->update((int) $user['id'], ['last_login_at' => date('Y-m-d H:i:s')]);
 
         $redirectAfter = (string) (session()->get('redirect_after_login') ?? '');
         session()->remove('redirect_after_login');
@@ -54,6 +73,14 @@ class AuthController extends BaseController
             'user_email'    => $user['email'],
             'user_role'     => $user['role'],
         ]);
+
+        ActivityLogger::record(
+            'auth',
+            'login',
+            $user['name'] . ' (@' . $user['username'] . ') masuk ke sistem.',
+            'users',
+            (int) $user['id']
+        );
 
         if ($user['role'] !== 'customer') {
             session()->remove('cart');
@@ -107,42 +134,22 @@ class AuthController extends BaseController
 
     public function attemptRegister()
     {
-        $res = (new AccountService())->saveAccount($this->request, null, true, true, true);
+        $res = (new AccountService())->saveAccount($this->request, null, true, true, true, 'user123', 'customer', true);
         if (! $res['ok']) {
             return redirect()->back()->withInput()->with('errors', $res['errors']);
         }
 
-        $newUser   = $res['user'] ?? [];
-        $newUserId = (int) ($newUser['id'] ?? 0);
-        $name      = (string) ($newUser['name'] ?? 'Member Baru');
-        $username  = (string) ($newUser['username'] ?? '');
-        $phone     = (string) ($newUser['phone'] ?? '');
-        $detail    = $name . ($username !== '' ? ' (@' . $username . ')' : '') . ($phone !== '' ? ' • ' . $phone : '');
-
-        $notif = new \App\Models\NotificationModel();
-        $notif->pushForRole(
-            'admin',
-            'Member Baru Mendaftar',
-            $detail . ' baru saja mendaftar sebagai member.',
-            $newUserId > 0 ? 'admin/pelanggan/' . $newUserId : 'admin/pelanggan',
-            'success'
+        ActivityLogger::record(
+            'auth',
+            'register',
+            'Registrasi member baru: ' . $res['user']['name'] . ' (@' . $res['user']['username'] . ').',
+            'users',
+            (int) $res['user']['id'],
+            [],
+            (int) $res['user']['id'],
+            $res['user']['name'],
+            'customer'
         );
-        $notif->pushForRole(
-            'owner',
-            'Member Baru Mendaftar',
-            $detail . ' baru saja mendaftar sebagai member.',
-            $newUserId > 0 ? 'owner/pelanggan/' . $newUserId : 'owner/pelanggan',
-            'success'
-        );
-        if ($newUserId > 0) {
-            $notif->pushForUser(
-                $newUserId,
-                'Selamat Datang Member Baru!',
-                'Akun Anda berhasil didaftarkan. Cek voucher promo termasuk NONMEMBER2K untuk pesanan pertama.',
-                'user/promo',
-                'success'
-            );
-        }
 
         return redirect()->to(site_url('login'))
             ->with('success', 'Registrasi member berhasil! Silakan login dengan akun Anda.');
@@ -184,6 +191,9 @@ class AuthController extends BaseController
 
     public function logout()
     {
+        if (session()->get('is_logged_in')) {
+            ActivityLogger::record('auth', 'logout', (string) (session('user_name') ?? 'User') . ' keluar dari sistem.');
+        }
         session()->remove(['is_logged_in', 'user_id', 'user_username', 'user_name', 'user_email', 'user_role', 'cart', 'redirect_after_login']);
         session()->regenerate(true);
 

@@ -3,9 +3,15 @@
 <?= $this->section('content') ?>
 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
     <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-        <?php if ($rfm !== null): ?>
+        <?php if ($rfm !== null):
+            $catKey   = $rfm['customer_category'] ?? 'Baru';
+            $catBadge = customer_category_badge($catKey);
+        ?>
+            <span class="crm-badge <?= esc($catBadge['badge']) ?>">
+                <i class="mdi mdi-star-circle-outline"></i> Member <?= esc($catBadge['label']) ?>
+            </span>
             <span class="crm-badge <?= esc($rfm['segment_badge']) ?>">
-                <i class="mdi mdi-crown-outline"></i> Segmen Anda: <?= esc($rfm['segment_label']) ?>
+                <i class="mdi mdi-crown-outline"></i> Segmen: <?= esc($rfm['segment_label']) ?>
             </span>
         <?php else: ?>
             <a href="<?= site_url('login') ?>" class="crm-badge primary" style="text-decoration:none;" title="Login untuk melihat poin loyalitas dan promo khusus member">
@@ -41,6 +47,44 @@
         <a href="<?= site_url('user/katalog?kategori=' . $k) ?>" class="chip <?= $category === $k ? 'active' : '' ?>"><?= esc($lbl) ?></a>
     <?php endforeach; ?>
 </div>
+
+<?php if ($rfm !== null):
+    $catTier = $rfm['customer_category'] ?? 'Baru';
+    $tierBanner = match ($catTier) {
+        'VIP'   => [
+            'badge' => 'warning',
+            'title' => 'Keistimewaan Member VIP — Layanan Prioritas & Voucher Eksklusif',
+            'desc'  => 'Sebagai pelanggan VIP Seblak Nyemil Nyempil, pesanan Anda mendapat prioritas antrean dapur serta akses penuh ke voucher diskon terbesar (CHAMP20).',
+            'cta'   => 'Lihat Voucher VIP',
+            'href'  => site_url('user/promo'),
+        ],
+        'Loyal' => [
+            'badge' => 'primary',
+            'title' => 'Terima Kasih Pelanggan Loyal — Teruskan Pesanan Menuju Level VIP',
+            'desc'  => 'Nikmati voucher rutin pelanggan setia (LOYAL10) serta potongan bundling menu favorit setiap minggu.',
+            'cta'   => 'Cek Promo Loyal',
+            'href'  => site_url('user/promo'),
+        ],
+        default => [
+            'badge' => 'info',
+            'title' => 'Selamat Datang Member Baru — Nikmati Promo Pesanan Pertama Anda',
+            'desc'  => 'Lengkapi tanggal lahir di profil untuk mendapat kejutan ulang tahun dan gunakan voucher hemat member baru.',
+            'cta'   => 'Lengkapi Profil & Tanggal Lahir',
+            'href'  => site_url('user/profil'),
+        ],
+    };
+?>
+<div class="crm-card" style="margin-bottom:1.15rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.85rem; padding:0.9rem 1.15rem;">
+    <div>
+        <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.2rem;">
+            <span class="crm-badge <?= esc($tierBanner['badge']) ?>"><?= esc($catTier) ?></span>
+            <strong style="font-size:0.94rem;"><?= esc($tierBanner['title']) ?></strong>
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-muted);"><?= esc($tierBanner['desc']) ?></div>
+    </div>
+    <a href="<?= esc($tierBanner['href']) ?>" class="btn-crm btn-crm-outline btn-crm-sm"><?= esc($tierBanner['cta']) ?></a>
+</div>
+<?php endif; ?>
 
 <section class="product-grid" aria-label="Daftar Menu Seblak Nyemil Nyempil">
     <?php if (empty($products)): ?>

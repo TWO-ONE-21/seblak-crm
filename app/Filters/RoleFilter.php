@@ -21,6 +21,7 @@ class RoleFilter implements FilterInterface
             $home = match ($role) {
                 'owner' => 'owner/dashboard',
                 'admin' => 'admin/dashboard',
+                'cs'    => 'cs/dashboard',
                 default => 'user/katalog',
             };
 

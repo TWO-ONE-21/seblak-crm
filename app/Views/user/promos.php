@@ -4,12 +4,18 @@
 <section class="crm-card" style="margin-bottom:1.25rem;">
     <div class="crm-card-header">
         <div>
-            <h2 class="crm-card-title">Status Loyalitas RFM Anda</h2>
-            <small style="color:var(--text-muted);">Semakin rutin berbelanja, semakin tinggi skor RFM dan akses voucher eksklusif Anda.</small>
+            <h2 class="crm-card-title">Status Loyalitas RFM &amp; Kategori Member Anda</h2>
+            <small style="color:var(--text-muted);">Semakin rutin berbelanja, semakin tinggi skor RFM serta akses ke keuntungan Member Loyal dan VIP.</small>
         </div>
-        <span class="crm-badge <?= esc($rfm['segment_badge']) ?>" style="font-size:0.88rem; padding:0.4rem 0.85rem;">
-            <i class="mdi mdi-crown-outline"></i> <?= esc($rfm['segment_label']) ?>
-        </span>
+        <?php $catBadge = customer_category_badge($rfm['customer_category'] ?? 'Baru'); ?>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <span class="crm-badge <?= esc($catBadge['badge']) ?>" style="font-size:0.86rem; padding:0.4rem 0.85rem;">
+                Kategori: <?= esc($catBadge['label']) ?>
+            </span>
+            <span class="crm-badge <?= esc($rfm['segment_badge']) ?>" style="font-size:0.86rem; padding:0.4rem 0.85rem;">
+                <i class="mdi mdi-crown-outline"></i> <?= esc($rfm['segment_label']) ?>
+            </span>
+        </div>
     </div>
     <div class="kpi-grid" style="margin-bottom:0;">
         <div class="kpi-card"><div><div class="kpi-label">Skor Total RFM</div><div class="kpi-value"><?= (int) $rfm['total_score'] ?> / 15</div></div><span class="kpi-icon"><i class="mdi mdi-star-outline"></i></span></div>

@@ -109,6 +109,11 @@
     </section>
 </div>
 
+<?= view('shared/executive_indicators_card', [
+    'baseRoute'  => 'admin',
+    'indicators' => $indicators ?? [],
+]) ?>
+
 <?= view('shared/recent_reviews_card', [
     'baseRoute'     => 'admin',
     'ratingSummary' => $ratingSummary ?? ['avg_rating' => 0, 'total_reviews' => 0],

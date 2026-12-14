@@ -55,13 +55,18 @@ if (! function_exists('asset_url')) {
 
                 <div class="grid-2">
                     <div class="login-field">
-                        <label for="email">Email</label>
-                        <input type="email" id="email" name="email" class="login-input" value="<?= esc(old('email')) ?>" placeholder="email@contoh.com" autocomplete="email" required>
-                    </div>
-                    <div class="login-field">
                         <label for="phone">No. WhatsApp</label>
                         <input type="tel" id="phone" name="phone" class="login-input" value="<?= esc(old('phone')) ?>" placeholder="0812..." autocomplete="tel" required>
                     </div>
+                    <div class="login-field">
+                        <label for="birth_date">Tanggal Lahir (Opsional — Bonus Ultah)</label>
+                        <input type="date" id="birth_date" name="birth_date" class="login-input" value="<?= esc(old('birth_date')) ?>">
+                    </div>
+                </div>
+
+                <div class="login-field">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" class="login-input" value="<?= esc(old('email')) ?>" placeholder="email@contoh.com" autocomplete="email" required>
                 </div>
 
                 <div class="login-field">

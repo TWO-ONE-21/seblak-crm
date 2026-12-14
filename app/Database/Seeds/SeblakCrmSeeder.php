@@ -105,6 +105,96 @@ class SeblakCrmSeeder extends Seeder
         }
         $db->table('users')->insertBatch($users);
 
+        $todayMdYear = date('Y-m-d', strtotime('-24 years', $now));
+        $bday1       = date('1999-m-d', $now); // Ulang tahun hari ini untuk otomatisasi
+        $bdayMap     = [
+            3  => ['1998-05-14', 'VIP', 'loyal', 'Pelanggan rutin level 4 & paket bundling'],
+            4  => [$bday1, 'VIP', 'loyal', 'Pelanggan aktif area Hessa, ulang tahun hari ini'],
+            5  => ['1997-08-21', 'VIP', 'loyal', 'Suka pesan kemasan keluarga akhir pekan'],
+            6  => ['2000-02-11', 'Loyal', 'loyal', 'Langganan mingguan nyemek + ceker'],
+            7  => ['1996-11-03', 'Loyal', 'loyal', 'Sering order bundling + topping dumpling'],
+            8  => ['2001-04-19', 'Loyal', 'loyal', 'Pelanggan tetap pesan via portal'],
+            9  => ['1999-09-09', 'Loyal', 'deal', 'Aktif pesan, berpotensi naik ke Champions'],
+            10 => ['1998-12-01', 'Baru', 'deal', 'Sudah order beberapa kali bulan ini'],
+            11 => ['1997-03-27', 'Baru', 'deal', 'Belum order lagi >30 hari, target promo kangen'],
+            12 => ['2000-07-15', 'Baru', 'negosiasi', 'Menanyakan promo akhir bulan via WhatsApp'],
+            13 => ['1995-10-08', 'Baru', 'prospek', 'Pernah order 1x, siap follow-up WINBACK15'],
+            14 => ['1998-06-22', 'Baru', 'prospek', 'Perlu reaktivasi penawaran menu baru'],
+        ];
+        foreach ($bdayMap as $uid => [$bd, $cat, $stage, $pnote]) {
+            $db->table('users')->where('id', $uid)->update([
+                'birth_date'        => $bd,
+                'customer_category' => $cat,
+                'pipeline_stage'    => $stage,
+                'pipeline_notes'    => $pnote,
+                'is_active'         => 1,
+            ]);
+        }
+
+        if ($db->tableExists('store_profiles')) {
+            $db->table('store_profiles')->where('id', 1)->update([
+                'contact_email'          => 'halo@seblaknyempil.id',
+                'contact_instagram'      => '@seblak.nyemilnyempil',
+                'automation_config_json' => json_encode(\App\Models\StoreProfileModel::defaultAutomationConfig()),
+            ]);
+        }
+
+        $csPass = password_hash('cs123', PASSWORD_DEFAULT);
+        $extraUsers = [
+            [
+                'id'                => 15,
+                'username'          => 'cs',
+                'name'              => 'Nadia (CS / Sales)',
+                'email'             => 'cs@seblaknyempil.id',
+                'phone'             => '0896-7785-9012',
+                'address'           => 'Outlet Seblak Nyemil Nyempil, Hessa Air Genting',
+                'birth_date'        => null,
+                'password_hash'     => $csPass,
+                'role'              => 'cs',
+                'customer_category' => 'Baru',
+                'pipeline_stage'    => 'prospek',
+                'pipeline_notes'    => null,
+                'is_active'         => 1,
+                'created_at'        => date('Y-m-d H:i:s', strtotime('-120 days', $now)),
+                'updated_at'        => $nowStr,
+            ],
+            [
+                'id'                => 16,
+                'username'          => 'cs_rani',
+                'name'              => 'Rani Permata (CS / Sales)',
+                'email'             => 'rani@seblaknyempil.id',
+                'phone'             => '0895-2143-8955',
+                'address'           => 'Outlet Seblak Nyemil Nyempil, Asahan',
+                'birth_date'        => null,
+                'password_hash'     => $csPass,
+                'role'              => 'cs',
+                'customer_category' => 'Baru',
+                'pipeline_stage'    => 'prospek',
+                'pipeline_notes'    => null,
+                'is_active'         => 1,
+                'created_at'        => date('Y-m-d H:i:s', strtotime('-90 days', $now)),
+                'updated_at'        => $nowStr,
+            ],
+            [
+                'id'                => 17,
+                'username'          => 'putra',
+                'name'              => 'Putra Wijaya',
+                'email'             => 'putra@mail.com',
+                'phone'             => '0812-6600-8812',
+                'address'           => 'Bunut Barat, Kisaran, Asahan',
+                'birth_date'        => $todayMdYear,
+                'password_hash'     => password_hash('user123', PASSWORD_DEFAULT),
+                'role'              => 'customer',
+                'customer_category' => 'Baru',
+                'pipeline_stage'    => 'prospek',
+                'pipeline_notes'    => 'Member baru mendaftar bulan ini',
+                'is_active'         => 1,
+                'created_at'        => date('Y-m-d H:i:s', strtotime('-2 days', $now)),
+                'updated_at'        => $nowStr,
+            ],
+        ];
+        $db->table('users')->insertBatch($extraUsers);
+
         $products = [
             [
                 'id'                  => 1,
@@ -552,5 +642,291 @@ class SeblakCrmSeeder extends Seeder
             ];
         }
         $db->table('sales_targets')->insertBatch($targets);
+
+        $db->disableForeignKeyChecks();
+        foreach (['activity_logs', 'email_logs', 'omnichannel_messages', 'complaint_replies', 'complaints', 'customer_interactions'] as $ecrmTbl) {
+            if ($db->tableExists($ecrmTbl)) {
+                $db->table($ecrmTbl)->truncate();
+            }
+        }
+        $db->enableForeignKeyChecks();
+
+        // Jejak Interaksi & Komunikasi Pelanggan
+        if ($db->tableExists('customer_interactions')) {
+            $db->table('customer_interactions')->insertBatch([
+                [
+                    'user_id'          => 3,
+                    'staff_id'         => 15,
+                    'channel'          => 'whatsapp',
+                    'interaction_type' => 'penawaran',
+                    'subject'          => 'Penawaran Paket Bundling Seblak & Ceker',
+                    'notes'            => 'Menginfokan voucher CHAMP20 untuk pesanan berikutnya.',
+                    'follow_up_date'   => null,
+                    'status'           => 'done',
+                    'created_at'       => date('Y-m-d H:i:s', strtotime('-3 days', $now)),
+                    'updated_at'       => $nowStr,
+                ],
+                [
+                    'user_id'          => 11,
+                    'staff_id'         => 15,
+                    'channel'          => 'whatsapp',
+                    'interaction_type' => 'follow_up',
+                    'subject'          => 'Follow-Up Promo WINBACK15',
+                    'notes'            => 'Sudah 42 hari tidak order, dikirim penawaran diskon 15%.',
+                    'follow_up_date'   => date('Y-m-d H:i:s', strtotime('+2 days', $now)),
+                    'status'           => 'scheduled',
+                    'created_at'       => date('Y-m-d H:i:s', strtotime('-1 day', $now)),
+                    'updated_at'       => $nowStr,
+                ],
+                [
+                    'user_id'          => 12,
+                    'staff_id'         => 16,
+                    'channel'          => 'instagram',
+                    'interaction_type' => 'chat',
+                    'subject'          => 'Tanya ongkir kurir ke Sei Dadap',
+                    'notes'            => 'Dijelaskan tarif kurir hemat Rp 5.000 estimasi 25-35 menit.',
+                    'follow_up_date'   => null,
+                    'status'           => 'open',
+                    'created_at'       => date('Y-m-d H:i:s', strtotime('-6 hours', $now)),
+                    'updated_at'       => $nowStr,
+                ],
+            ]);
+        }
+
+        // Tiket Komplain & Balasan (Layanan & Dukungan)
+        if ($db->tableExists('complaints')) {
+            $tktCode1 = 'TKT-' . date('Ymd', strtotime('-2 days', $now)) . '-001';
+            $tktCode2 = 'TKT-' . date('Ymd', strtotime('-1 day', $now)) . '-002';
+            $tktCode3 = 'TKT-' . date('Ymd', $now) . '-003';
+
+            $db->table('complaints')->insertBatch([
+                [
+                    'id'              => 1,
+                    'ticket_code'     => $tktCode1,
+                    'user_id'         => 6,
+                    'order_id'        => 22,
+                    'channel'         => 'web',
+                    'category'        => 'Topping Kurang / Keliru',
+                    'subject'         => 'Topping dumpling ayam pada pesanan kurang 1 pcs',
+                    'description'     => 'Saya memesan 2 dumpling ayam di seblak komplit, namun yang diterima hanya 1 pcs.',
+                    'attachment_path' => null,
+                    'priority'        => 'tinggi',
+                    'status'          => 'diproses',
+                    'assigned_to'     => 15,
+                    'resolved_at'     => null,
+                    'created_at'      => date('Y-m-d H:i:s', strtotime('-2 days', $now)),
+                    'updated_at'      => date('Y-m-d H:i:s', strtotime('-1 day', $now)),
+                ],
+                [
+                    'id'              => 2,
+                    'ticket_code'     => $tktCode2,
+                    'user_id'         => 3,
+                    'order_id'        => 11,
+                    'channel'         => 'instagram',
+                    'category'        => 'Level Pedas / Kuah',
+                    'subject'         => 'Mohon pastikan kuah tidak terlalu sedikit untuk pengiriman',
+                    'description'     => 'Pesanan kemarin kuahnya cepat meresap, untuk order hari ini mohon kuahnya agak banyak ya kak.',
+                    'attachment_path' => null,
+                    'priority'        => 'normal',
+                    'status'          => 'selesai',
+                    'assigned_to'     => 16,
+                    'resolved_at'     => date('Y-m-d H:i:s', strtotime('-18 hours', $now)),
+                    'created_at'      => date('Y-m-d H:i:s', strtotime('-1 day', $now)),
+                    'updated_at'      => date('Y-m-d H:i:s', strtotime('-18 hours', $now)),
+                ],
+                [
+                    'id'              => 3,
+                    'ticket_code'     => $tktCode3,
+                    'user_id'         => 6,
+                    'order_id'        => 22,
+                    'channel'         => 'whatsapp',
+                    'category'        => 'Topping Kurang / Keliru',
+                    'subject'         => 'Konfirmasi susulan pengiriman kekurangan topping via WA',
+                    'description'     => 'Halo admin, saya juga mengirim pesan WhatsApp menindaklanjuti kekurangan dumpling pada faktur yang sama.',
+                    'attachment_path' => null,
+                    'priority'        => 'normal',
+                    'status'          => 'terbuka',
+                    'assigned_to'     => 15,
+                    'resolved_at'     => null,
+                    'created_at'      => date('Y-m-d H:i:s', strtotime('-4 hours', $now)),
+                    'updated_at'      => date('Y-m-d H:i:s', strtotime('-4 hours', $now)),
+                ],
+            ]);
+
+            if ($db->tableExists('complaint_replies')) {
+                $db->table('complaint_replies')->insertBatch([
+                    [
+                        'complaint_id' => 1,
+                        'sender_id'    => 15,
+                        'sender_role'  => 'cs',
+                        'channel'      => 'web',
+                        'message'      => 'Mohon maaf atas ketidaknyamanannya Kak Rafi. Tim dapur sudah menyiapkan penggantian topping gratis di pengiriman berikutnya atau dikirim kurir sore ini.',
+                        'created_at'   => date('Y-m-d H:i:s', strtotime('-1 day', $now)),
+                    ],
+                    [
+                        'complaint_id' => 2,
+                        'sender_id'    => 16,
+                        'sender_role'  => 'cs',
+                        'channel'      => 'instagram',
+                        'message'      => 'Siap Kak Gitsa! Catatan ekstra kuah sudah kami tandai di bagian dapur untuk pesanan Kakak.',
+                        'created_at'   => date('Y-m-d H:i:s', strtotime('-18 hours', $now)),
+                    ],
+                ]);
+            }
+        }
+
+        // Inbox Omnichannel Terpadu
+        if ($db->tableExists('omnichannel_messages')) {
+            $db->table('omnichannel_messages')->insertBatch([
+                [
+                    'user_id'        => 17,
+                    'channel'        => 'contact_form',
+                    'direction'      => 'inbound',
+                    'sender_name'    => 'Putra Wijaya',
+                    'sender_contact' => 'putra@mail.com',
+                    'session_token'  => null,
+                    'subject'        => 'Tanya Pesanan Rombongan 20 Porsi',
+                    'message'        => 'Halo admin, apakah bisa pesan 20 porsi Seblak Original Komplit untuk acara kampus hari Sabtu?',
+                    'status'         => 'unread',
+                    'replied_by'     => null,
+                    'complaint_id'   => null,
+                    'created_at'     => date('Y-m-d H:i:s', strtotime('-5 hours', $now)),
+                ],
+                [
+                    'user_id'        => 4,
+                    'channel'        => 'live_chat',
+                    'direction'      => 'inbound',
+                    'sender_name'    => 'Rina Amelia',
+                    'sender_contact' => 'rina@mail.com',
+                    'session_token'  => 'seed_lc_rina',
+                    'subject'        => 'Live Chat Web',
+                    'message'        => 'Kak, jam buka outlet hari ini tetap sampai jam 9 malam kan?',
+                    'status'         => 'replied',
+                    'replied_by'     => 15,
+                    'complaint_id'   => null,
+                    'created_at'     => date('Y-m-d H:i:s', strtotime('-3 hours', $now)),
+                ],
+                [
+                    'user_id'        => 4,
+                    'channel'        => 'live_chat',
+                    'direction'      => 'outbound',
+                    'sender_name'    => 'Nadia (CS / Sales)',
+                    'sender_contact' => 'rina@mail.com',
+                    'session_token'  => 'seed_lc_rina',
+                    'subject'        => 'Re: Live Chat Web',
+                    'message'        => 'Betul Kak Rina, outlet kami buka setiap hari pukul 11.00 - 21.00 WIB. Silakan diorder!',
+                    'status'         => 'replied',
+                    'replied_by'     => 15,
+                    'complaint_id'   => null,
+                    'created_at'     => date('Y-m-d H:i:s', strtotime('-2 hours', $now)),
+                ],
+                [
+                    'user_id'        => 6,
+                    'channel'        => 'whatsapp',
+                    'direction'      => 'inbound',
+                    'sender_name'    => 'Rafi Hidayat',
+                    'sender_contact' => '0813-7721-9044',
+                    'session_token'  => null,
+                    'subject'        => 'Konfirmasi Kekurangan Topping',
+                    'message'        => 'Halo admin, terkait faktur kemarin dumpling ayamnya kurang 1 pcs.',
+                    'status'         => 'resolved',
+                    'replied_by'     => 15,
+                    'complaint_id'   => 3,
+                    'created_at'     => date('Y-m-d H:i:s', strtotime('-4 hours', $now)),
+                ],
+                [
+                    'user_id'        => 3,
+                    'channel'        => 'instagram',
+                    'direction'      => 'inbound',
+                    'sender_name'    => 'Gitsa Laras Tika',
+                    'sender_contact' => '@gitsa.laras',
+                    'session_token'  => null,
+                    'subject'        => 'Request Ekstra Kuah Seblak',
+                    'message'        => 'Min kalau order delivery request kuahnya agak banyak bisa ya?',
+                    'status'         => 'resolved',
+                    'replied_by'     => 16,
+                    'complaint_id'   => 2,
+                    'created_at'     => date('Y-m-d H:i:s', strtotime('-1 day', $now)),
+                ],
+                [
+                    'user_id'        => 11,
+                    'channel'        => 'email',
+                    'direction'      => 'inbound',
+                    'sender_name'    => 'Dinda Ashary',
+                    'sender_contact' => 'dinda@mail.com',
+                    'session_token'  => null,
+                    'subject'        => 'Pertanyaan Kode Promo Member',
+                    'message'        => 'Apakah kode WINBACK15 berlaku untuk semua menu seblak prasmanan dan mercon?',
+                    'status'         => 'unread',
+                    'replied_by'     => null,
+                    'complaint_id'   => null,
+                    'created_at'     => date('Y-m-d H:i:s', strtotime('-9 hours', $now)),
+                ],
+            ]);
+        }
+
+        // Email Logs Awal
+        if ($db->tableExists('email_logs')) {
+            $db->table('email_logs')->insertBatch([
+                [
+                    'user_id'         => 6,
+                    'order_id'        => 22,
+                    'trigger_type'    => 'complaint_alert',
+                    'recipient_email' => 'halo@seblaknyempil.id',
+                    'subject'         => '[Seblak Nyemil Nyempil] Tiket Komplain Baru - Rafi Hidayat',
+                    'body_html'       => '<p><strong>Tiket Komplain Baru</strong></p><p>Pelanggan: Rafi Hidayat (Loyal)</p><p>Topik: Topping dumpling ayam pada pesanan kurang 1 pcs</p>',
+                    'delivery_mode'   => 'outbox_sim',
+                    'status'          => 'simulated',
+                    'error_message'   => null,
+                    'created_at'      => date('Y-m-d H:i:s', strtotime('-2 days', $now)),
+                ],
+                [
+                    'user_id'         => 6,
+                    'order_id'        => 22,
+                    'trigger_type'    => 'complaint_reply',
+                    'recipient_email' => 'rafi@mail.com',
+                    'subject'         => '[Seblak Nyemil Nyempil] Balasan Tiket Komplain Anda',
+                    'body_html'       => '<p>Halo Kak Rafi Hidayat, tim dapur telah menyiapkan penggantian topping untuk pesanan Anda.</p>',
+                    'delivery_mode'   => 'outbox_sim',
+                    'status'          => 'simulated',
+                    'error_message'   => null,
+                    'created_at'      => date('Y-m-d H:i:s', strtotime('-1 day', $now)),
+                ],
+            ]);
+        }
+
+        // Jejak Audit Keamanan Awal
+        if ($db->tableExists('activity_logs')) {
+            $db->table('activity_logs')->insertBatch([
+                [
+                    'user_id'      => 1,
+                    'actor_name'   => 'Novia Ariyandini (Owner)',
+                    'actor_role'   => 'owner',
+                    'module'       => 'staff',
+                    'action'       => 'create',
+                    'target_table' => 'users',
+                    'target_id'    => 15,
+                    'description'  => 'Menambahkan akun petugas CS / Sales: Nadia (CS / Sales) (@cs).',
+                    'changes_json' => json_encode(['role' => 'cs', 'is_active' => 1]),
+                    'ip_address'   => '127.0.0.1',
+                    'user_agent'   => 'System Seeder',
+                    'created_at'   => date('Y-m-d H:i:s', strtotime('-2 days', $now)),
+                ],
+                [
+                    'user_id'      => 15,
+                    'actor_name'   => 'Nadia (CS / Sales)',
+                    'actor_role'   => 'cs',
+                    'module'       => 'complaint',
+                    'action'       => 'reply',
+                    'target_table' => 'complaints',
+                    'target_id'    => 1,
+                    'description'  => 'Membalas tiket komplain pelanggan Rafi Hidayat.',
+                    'changes_json' => null,
+                    'ip_address'   => '127.0.0.1',
+                    'user_agent'   => 'System Seeder',
+                    'created_at'   => date('Y-m-d H:i:s', strtotime('-1 day', $now)),
+                ],
+            ]);
+        }
     }
 }

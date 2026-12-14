@@ -7,6 +7,9 @@ use CodeIgniter\HTTP\IncomingRequest;
 
 class PromotionCrudService
 {
+    /**
+     * @return array{ok: bool, message: string}
+     */
     public function savePromo(IncomingRequest $request, ?int $id = null): array
     {
         $model = new PromotionModel();
@@ -56,6 +59,9 @@ class PromotionCrudService
         return ['ok' => true, 'message' => 'Voucher/promo baru berhasil diterbitkan.'];
     }
 
+    /**
+     * @return array{ok: bool, message: string}
+     */
     public function togglePromo(int $id): array
     {
         $model = new PromotionModel();
@@ -68,6 +74,9 @@ class PromotionCrudService
         return ['ok' => true, 'message' => 'Status aktif promo berhasil diubah.'];
     }
 
+    /**
+     * @return array{ok: bool, message: string}
+     */
     public function deletePromo(int $id): array
     {
         $model = new PromotionModel();

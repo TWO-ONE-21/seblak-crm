@@ -4,6 +4,7 @@ $role       = $isLoggedIn ? (string) (session('user_role') ?? 'customer') : 'gue
 $roleLabel  = match ($role) {
     'owner' => 'Owner',
     'admin' => 'Admin',
+    'cs'    => 'CS / Sales',
     default => 'Member',
 };
 

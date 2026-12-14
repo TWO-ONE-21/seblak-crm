@@ -53,6 +53,9 @@ class PaymentController extends BaseController
         }
 
         $orderModel->update((int) $order['id'], $updateData);
+        if (! empty($order['user_id'])) {
+            (new \App\Libraries\CustomerCrmService())->syncAfterOrderEvent((int) $order['user_id'], false);
+        }
 
         $notif = new NotificationModel();
         $notif->pushForRole('admin', 'Pembayaran QRIS Lunas', 'Faktur ' . $order['invoice_code'] . ' telah dibayar via QRIS.', 'admin/transaksi/' . $order['id'], 'success');

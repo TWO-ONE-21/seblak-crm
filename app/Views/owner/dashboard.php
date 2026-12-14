@@ -177,6 +177,11 @@ $loyaltyLabel = $kpis['retention_rate'] >= 65 ? 'Retensi Tinggi' : ($kpis['reten
     </div>
 </section>
 
+<?= view('shared/executive_indicators_card', [
+    'baseRoute'  => 'owner',
+    'indicators' => $indicators ?? [],
+]) ?>
+
 <?= view('shared/recent_reviews_card', [
     'baseRoute'     => 'owner',
     'ratingSummary' => $ratingSummary ?? ['avg_rating' => 0, 'total_reviews' => 0],
