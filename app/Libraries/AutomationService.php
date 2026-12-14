@@ -11,14 +11,6 @@ use CodeIgniter\HTTP\IncomingRequest;
 use Config\Services;
 use Throwable;
 
-/**
- * Automation Engine E-CRM Seblak Nyemil Nyempil:
- * 1. Ucapan & Voucher Ulang Tahun (birthday)
- * 2. Win-Back Pelanggan >= N Hari Tidak Belanja (inactive_30d)
- * 3. Pengingat Pembayaran Unpaid (payment_reminder)
- *
- * Mendukung SMTP langsung via CodeIgniter Email dan pratinjau Kotak Keluar.
- */
 class AutomationService
 {
     public const TRIGGER_LABELS = [
@@ -128,9 +120,6 @@ class AutomationService
             . '</div></div>';
     }
 
-    /**
-     * Menjalankan 3 aturan otomatisasi harian. Aman dipanggil berulang (cek last_daily_run).
-     */
     public function runDailyAutomation(bool $force = false): array
     {
         $db           = db_connect();
@@ -153,7 +142,6 @@ class AutomationService
         $idleSent   = 0;
         $unpaidSent = 0;
 
-        // 1. Ucapan & Voucher Ulang Tahun
         $customers = (new RfmAnalyticsModel())->getCustomerRfmList();
         foreach ($customers as $c) {
             $bdate = (string) ($c['birth_date'] ?? '');
@@ -180,7 +168,6 @@ class AutomationService
                 }
             }
 
-            // 2. Win-Back Pelanggan Pasif >= N Hari (default 30 hari)
             $joinedDays = (int) floor((time() - strtotime($c['created_at'])) / 86400);
             $isIdle     = ($c['recency_days'] !== null && (int) $c['recency_days'] >= $idleDays)
                 || ($c['recency_days'] === null && $joinedDays >= $idleDays);
@@ -210,7 +197,6 @@ class AutomationService
             }
         }
 
-        // 3. Pengingat Pembayaran Transaksi Belum Lunas (Unpaid)
         $unpaidOrders = $db->table('orders o')
             ->select('o.id, o.invoice_code, o.user_id, o.customer_name, o.total_amount, o.payment_method, u.email')
             ->join('users u', 'u.id = o.user_id', 'inner')

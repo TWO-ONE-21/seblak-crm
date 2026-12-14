@@ -128,7 +128,6 @@
     </div>
 </div>
 
-<!-- Dialog Catat Pesan Masuk Eksternal -->
 <dialog id="addInboundDialog" class="crm-dialog" closedby="any">
     <form action="<?= site_url($baseRoute . '/inbox/simpan') ?>" method="post">
         <?= csrf_field() ?>
@@ -183,7 +182,6 @@
     </form>
 </dialog>
 
-<!-- Dialog Balas Pesan Omnichannel -->
 <dialog id="replyInboxDialog" class="crm-dialog" closedby="any">
     <form action="<?= site_url($baseRoute . '/inbox/simpan') ?>" method="post">
         <?= csrf_field() ?>

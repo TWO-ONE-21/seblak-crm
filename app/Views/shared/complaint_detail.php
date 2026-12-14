@@ -18,7 +18,6 @@ $isStaff  = $baseRoute !== 'user';
 </div>
 
 <div class="split-2" style="align-items:start;">
-    <!-- Thread Percakapan Tiket -->
     <section class="crm-card">
         <div class="crm-card-header">
             <div>
@@ -32,7 +31,6 @@ $isStaff  = $baseRoute !== 'user';
             </div>
         </div>
 
-        <!-- Deskripsi Awal -->
         <div style="padding:0.9rem 1rem; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-subtle); margin-bottom:1rem;">
             <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--text-muted); margin-bottom:0.4rem;">
                 <span><strong><?= esc($ticket['customer_name'] ?? 'Pelanggan') ?></strong> &bull; Kategori: <?= esc($ticket['category']) ?></span>
@@ -51,7 +49,6 @@ $isStaff  = $baseRoute !== 'user';
             <?php endif; ?>
         </div>
 
-        <!-- Balasan -->
         <div style="display:grid; gap:0.65rem; margin-bottom:1rem; max-height:380px; overflow-y:auto;">
             <?php if (empty($replies)): ?>
                 <div style="font-size:0.82rem; color:var(--text-muted); text-align:center; padding:0.85rem;">Belum ada balasan lanjutan pada tiket ini.</div>
@@ -70,7 +67,6 @@ $isStaff  = $baseRoute !== 'user';
             <?php endif; ?>
         </div>
 
-        <!-- Form Kirim Balasan -->
         <form action="<?= site_url($baseRoute . '/komplain/balas/' . (int) $ticket['id']) ?>" method="post" class="form-grid" style="padding-top:0.85rem; border-top:1px solid var(--border-color);">
             <?= csrf_field() ?>
             <div>
@@ -104,7 +100,6 @@ $isStaff  = $baseRoute !== 'user';
         </form>
     </section>
 
-    <!-- Panel Informasi / Kontrol Staff -->
     <div style="display:grid; gap:1.15rem;">
         <section class="crm-card">
             <h2 class="crm-card-title" style="margin-bottom:0.75rem;">Ringkasan Tiket &amp; Pelanggan</h2>

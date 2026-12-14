@@ -9,10 +9,6 @@ use App\Models\RfmAnalyticsModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\IncomingRequest;
 
-/**
- * Mengelola CRUD Pelanggan (Baru/Loyal/VIP), Jejak Interaksi, dan Sales Pipeline
- * secara seragam lintas role (Owner, Admin, CS/Sales).
- */
 class CustomerCrmService
 {
     public const VALID_CATEGORIES = ['Baru', 'Loyal', 'VIP'];

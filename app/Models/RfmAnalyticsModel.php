@@ -403,13 +403,6 @@ class RfmAnalyticsModel
         ];
     }
 
-    /**
-     * 4 Indikator Utama Analisis Pelanggan:
-     * 1. Pelanggan baru bulan ini
-     * 2. Pelanggan paling aktif
-     * 3. Menu / produk paling laku
-     * 4. Pelanggan sudah lama tidak belanja (>= N hari)
-     */
     public function getExecutiveIndicators(int $inactiveDays = 30): array
     {
         $customers  = $this->getCustomerRfmList();

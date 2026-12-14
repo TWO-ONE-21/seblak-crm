@@ -112,7 +112,6 @@
     </div>
 </div>
 
-<!-- Dialog Catat Komplain Lintas Saluran (WA / IG / Email / Outlet -> Otomatis Terhubung 1 Pelanggan) -->
 <dialog id="addCrossComplaintDialog" class="crm-dialog" closedby="any">
     <form action="<?= site_url($baseRoute . '/komplain/tambah') ?>" method="post">
         <?= csrf_field() ?>

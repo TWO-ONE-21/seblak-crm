@@ -422,9 +422,6 @@ class UserController extends BaseController
             ->with('success', 'Bukti transfer berhasil dikirim! Admin akan segera memverifikasi pembayaran Anda.');
     }
 
-    /**
-     * @return array{ok: bool, path: ?string, error: ?string}
-     */
     private function saveUploadedPaymentProof(bool $required): array
     {
         $file = $this->request->getFile('payment_proof');

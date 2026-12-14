@@ -33,7 +33,6 @@
 </div>
 
 <div class="split-2" style="align-items:start;">
-    <!-- Form Buat Tiket Komplain Mandiri -->
     <section class="crm-card">
         <div class="crm-card-header">
             <div>
@@ -90,7 +89,6 @@
         </form>
     </section>
 
-    <!-- Daftar Tiket Komplain Saya -->
     <section class="crm-card">
         <div class="crm-card-header">
             <h2 class="crm-card-title">Riwayat Tiket Komplain Anda</h2>

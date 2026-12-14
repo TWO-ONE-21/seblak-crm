@@ -60,7 +60,6 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
 </div>
 
 <div class="split-2" style="margin-bottom:1.2rem; align-items:start;">
-    <!-- Konfigurasi Otomatisasi & SMTP -->
     <section class="crm-card">
         <div class="crm-card-header">
             <h2 class="crm-card-title">Pengaturan Otomatisasi &amp; SMTP Email</h2>
@@ -134,7 +133,6 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
         </form>
     </section>
 
-    <!-- Kirim Email Langsung + Kandidat Pasif -->
     <div style="display:grid; gap:1.15rem;">
         <section class="crm-card">
             <h2 class="crm-card-title" style="margin-bottom:0.75rem;">Kirim Email Promo / Pengumuman Langsung</h2>
@@ -187,7 +185,6 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
     </div>
 </div>
 
-<!-- Log Email Keluar -->
 <section class="crm-card">
     <div class="crm-card-header">
         <div>

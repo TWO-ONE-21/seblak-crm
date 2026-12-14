@@ -2,7 +2,6 @@
 
 <?= $this->section('content') ?>
 <div class="split-2" style="margin-bottom:1.25rem; align-items:start;">
-    <!-- Form Catat Interaksi -->
     <section class="crm-card">
         <div class="crm-card-header">
             <div>
@@ -67,7 +66,6 @@
         </form>
     </section>
 
-    <!-- Filter Interaksi -->
     <section class="crm-card">
         <div class="crm-card-header">
             <div>
@@ -118,7 +116,6 @@
     </section>
 </div>
 
-<!-- Daftar Riwayat Interaksi -->
 <section class="crm-card">
     <div class="table-wrapper">
         <table class="crm-table">

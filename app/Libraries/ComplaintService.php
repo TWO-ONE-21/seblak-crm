@@ -11,15 +11,8 @@ use App\Models\OrderModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\IncomingRequest;
 
-/**
- * Mengelola tiket komplain pelanggan, notifikasi otomatis,
- * pencocokan pelanggan lintas kanal (WA/IG/Email -> 1 user_id), serta penggabungan tiket.
- */
 class ComplaintService
 {
-    /**
-     * Mencocokkan kontak lintas kanal (Instagram, WhatsApp, Email) ke 1 profil pelanggan terdaftar.
-     */
     public function resolveCustomerByContact(?string $email, ?string $phone): ?array
     {
         $userModel = new UserModel();
@@ -120,7 +113,6 @@ class ComplaintService
             'assigned_to'     => $staffActorId,
         ]);
 
-        // 1. Catat otomatis ke Jejak Interaksi Pelanggan
         (new InteractionModel())->insert([
             'user_id'          => $userId,
             'staff_id'         => $staffActorId,
@@ -131,7 +123,6 @@ class ComplaintService
             'status'           => 'open',
         ]);
 
-        // 2. Notifikasi real-time otomatis untuk Admin, CS, dan Owner
         $notif      = new NotificationModel();
         $notifTitle = "Komplain Baru {$ticketCode}";
         $notifMsg   = "{$customer['name']} melapor via " . (ComplaintModel::CHANNELS[$channel] ?? $channel) . ": {$subject}";
@@ -139,7 +130,6 @@ class ComplaintService
         $notif->pushForRole('cs', $notifTitle, $notifMsg, 'cs/komplain/' . $complaintId, 'warning');
         $notif->pushForRole('owner', $notifTitle, $notifMsg, 'owner/komplain/' . $complaintId, 'info');
 
-        // 3. Notifikasi konfirmasi ke pelanggan
         $notif->pushForUser(
             $userId,
             "Tiket Komplain {$ticketCode} Diterima",
@@ -148,7 +138,6 @@ class ComplaintService
             'info'
         );
 
-        // 4. Catat alert email otomatis di email_logs
         $store = store_profile_cached();
         (new EmailLogModel())->insert([
             'user_id'         => $userId,
@@ -162,7 +151,6 @@ class ComplaintService
             'created_at'      => date('Y-m-d H:i:s'),
         ]);
 
-        // 5. Audit log keamanan
         ActivityLogger::record(
             'complaint',
             'create',
@@ -302,9 +290,6 @@ class ComplaintService
         return ['ok' => true, 'message' => "Status tiket {$ticket['ticket_code']} diperbarui menjadi {$stLabel}."];
     }
 
-    /**
-     * Menggabungkan tiket komplain berulang dari pelanggan yang sama lintas saluran (IG/WA/Email) menjadi 1 thread aktif.
-     */
     public function mergeTickets(int $sourceId, int $targetId, int $staffId): array
     {
         if ($sourceId <= 0 || $targetId <= 0 || $sourceId === $targetId) {
@@ -407,9 +392,6 @@ class ComplaintService
         ];
     }
 
-    /**
-     * Mencatat komplain yang masuk lewat WA / Instagram / Email dengan pencocokan otomatis ke 1 profil pelanggan.
-     */
     public function createCrossChannelTicket(IncomingRequest $request, int $staffId): array
     {
         $selectedUserId = (int) $request->getPost('user_id');

@@ -19,7 +19,6 @@
         </div>
     </div>
 
-    <!-- Filter Chips & Pencarian -->
     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.85rem;">
         <div class="chip-row">
             <?php
@@ -60,7 +59,6 @@
     </div>
 </div>
 
-<!-- Tabel Pelanggan -->
 <div class="crm-card">
     <div tabindex="0" role="region" aria-label="Tabel Database Pelanggan" class="table-wrapper">
         <table class="crm-table">
@@ -159,7 +157,6 @@
     </div>
 </div>
 
-<!-- Dialog Tambah Pelanggan -->
 <dialog id="addCustomerDialog" class="crm-dialog" closedby="any">
     <form action="<?= site_url($baseRoute . '/pelanggan/tambah') ?>" method="post">
         <?= csrf_field() ?>
@@ -227,7 +224,6 @@
     </form>
 </dialog>
 
-<!-- Dialog Edit Pelanggan -->
 <dialog id="editCustomerDialog" class="crm-dialog" closedby="any">
     <form id="editCustomerForm" method="post">
         <?= csrf_field() ?>

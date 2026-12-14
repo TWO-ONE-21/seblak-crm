@@ -106,7 +106,7 @@ class SeblakCrmSeeder extends Seeder
         $db->table('users')->insertBatch($users);
 
         $todayMdYear = date('Y-m-d', strtotime('-24 years', $now));
-        $bday1       = date('1999-m-d', $now); // Ulang tahun hari ini untuk otomatisasi
+        $bday1       = date('1999-m-d', $now);
         $bdayMap     = [
             3  => ['1998-05-14', 'VIP', 'loyal', 'Pelanggan rutin level 4 & paket bundling'],
             4  => [$bday1, 'VIP', 'loyal', 'Pelanggan aktif area Hessa, ulang tahun hari ini'],
@@ -651,7 +651,6 @@ class SeblakCrmSeeder extends Seeder
         }
         $db->enableForeignKeyChecks();
 
-        // Jejak Interaksi & Komunikasi Pelanggan
         if ($db->tableExists('customer_interactions')) {
             $db->table('customer_interactions')->insertBatch([
                 [
@@ -693,7 +692,6 @@ class SeblakCrmSeeder extends Seeder
             ]);
         }
 
-        // Tiket Komplain & Balasan (Layanan & Dukungan)
         if ($db->tableExists('complaints')) {
             $tktCode1 = 'TKT-' . date('Ymd', strtotime('-2 days', $now)) . '-001';
             $tktCode2 = 'TKT-' . date('Ymd', strtotime('-1 day', $now)) . '-002';
@@ -775,7 +773,6 @@ class SeblakCrmSeeder extends Seeder
             }
         }
 
-        // Inbox Omnichannel Terpadu
         if ($db->tableExists('omnichannel_messages')) {
             $db->table('omnichannel_messages')->insertBatch([
                 [
@@ -865,7 +862,6 @@ class SeblakCrmSeeder extends Seeder
             ]);
         }
 
-        // Email Logs Awal
         if ($db->tableExists('email_logs')) {
             $db->table('email_logs')->insertBatch([
                 [
@@ -895,7 +891,6 @@ class SeblakCrmSeeder extends Seeder
             ]);
         }
 
-        // Jejak Audit Keamanan Awal
         if ($db->tableExists('activity_logs')) {
             $db->table('activity_logs')->insertBatch([
                 [

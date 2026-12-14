@@ -15,7 +15,6 @@
 </div>
 
 <div class="split-2" style="align-items:start;">
-    <!-- Form Kontak Website -->
     <section class="crm-card">
         <h2 class="crm-card-title" style="margin-bottom:0.85rem;">Kirim Pesan via Form Kontak Web</h2>
         <form action="<?= site_url('kontak/kirim') ?>" method="post" class="form-grid">
@@ -43,7 +42,6 @@
         </form>
     </section>
 
-    <!-- Saluran Resmi -->
     <div style="display:grid; gap:1rem;">
         <section class="crm-card">
             <h2 class="crm-card-title" style="margin-bottom:0.75rem;">Saluran Digital Resmi Outlet</h2>

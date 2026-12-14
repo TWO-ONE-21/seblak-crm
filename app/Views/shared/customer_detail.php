@@ -20,7 +20,6 @@ $intTypes     = $intTypes ?? \App\Models\InteractionModel::TYPES;
     </div>
 </div>
 
-<!-- Profil Member + RFM & Pipeline -->
 <div class="split-2" style="margin-bottom:1.25rem;">
     <section class="crm-card">
         <div class="crm-card-header">
@@ -73,7 +72,6 @@ $intTypes     = $intTypes ?? \App\Models\InteractionModel::TYPES;
     </section>
 </div>
 
-<!-- Catat Interaksi Cepat & Jejak Komunikasi -->
 <div class="split-2" style="margin-bottom:1.25rem;">
     <section class="crm-card">
         <div class="crm-card-header">
@@ -173,7 +171,6 @@ $intTypes     = $intTypes ?? \App\Models\InteractionModel::TYPES;
     </section>
 </div>
 
-<!-- Riwayat Pesanan & Bukti Pembayaran -->
 <section class="crm-card">
     <h2 class="crm-card-title" style="margin-bottom:0.85rem;">Riwayat Pesanan &amp; Bukti Pembayaran Member</h2>
     <div tabindex="0" role="region" aria-label="Riwayat Pesanan Member" class="table-wrapper">

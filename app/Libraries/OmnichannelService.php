@@ -8,9 +8,6 @@ use App\Models\OmnichannelMessageModel;
 use App\Models\UserModel;
 use CodeIgniter\HTTP\IncomingRequest;
 
-/**
- * Mengelola Omnichannel Inbox terpadu (Form Kontak Web, Live Chat, WA, Email, Instagram).
- */
 class OmnichannelService
 {
     public function ensureLiveChatToken(): string
@@ -195,7 +192,6 @@ class OmnichannelService
             return ['ok' => true, 'message' => 'Balasan berhasil dikirim dan tersimpan di Inbox Terpadu.'];
         }
 
-        // Input pesan masuk dari saluran eksternal (WhatsApp / Instagram / Email)
         $channel    = trim((string) ($request->getPost('channel') ?: 'whatsapp'));
         $senderName = trim((string) $request->getPost('sender_name'));
         $contact    = trim((string) $request->getPost('sender_contact'));

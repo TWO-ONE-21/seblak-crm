@@ -17,7 +17,6 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
     </div>
 
     <div class="split-2" style="gap:1rem;">
-        <!-- 1. Pelanggan Baru Bulan Ini -->
         <div style="padding:0.9rem; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-subtle);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                 <strong style="font-size:0.9rem;"><i class="mdi mdi-account-plus-outline" style="color:var(--info);"></i> 1. Pelanggan Baru Bulan Ini</strong>
@@ -37,7 +36,6 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
             <?php endif; ?>
         </div>
 
-        <!-- 2. Pelanggan Paling Aktif -->
         <div style="padding:0.9rem; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-subtle);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                 <strong style="font-size:0.9rem;"><i class="mdi mdi-fire" style="color:var(--success);"></i> 2. Pelanggan Paling Aktif</strong>
@@ -57,7 +55,6 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
             <?php endif; ?>
         </div>
 
-        <!-- 3. Produk / Menu Paling Laku -->
         <div style="padding:0.9rem; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-subtle);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                 <strong style="font-size:0.9rem;"><i class="mdi mdi-noodles" style="color:var(--brand);"></i> 3. Menu &amp; Topping Paling Laku</strong>
@@ -77,7 +74,6 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
             <?php endif; ?>
         </div>
 
-        <!-- 4. Pelanggan Lama Tidak Belanja >= 30 Hari -->
         <div style="padding:0.9rem; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-subtle);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.55rem;">
                 <strong style="font-size:0.9rem;"><i class="mdi mdi-account-alert-outline" style="color:var(--warning);"></i> 4. Pelanggan Pasif (&ge; <?= $idleDays ?> Hari)</strong>

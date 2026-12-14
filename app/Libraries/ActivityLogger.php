@@ -5,9 +5,6 @@ namespace App\Libraries;
 use App\Models\ActivityLogModel;
 use Throwable;
 
-/**
- * Mencatat jejak audit keamanan dan perubahan data ke tabel activity_logs.
- */
 class ActivityLogger
 {
     public static function record(
@@ -53,7 +50,6 @@ class ActivityLogger
                 'created_at'   => date('Y-m-d H:i:s'),
             ]);
         } catch (Throwable $e) {
-            // Audit log tidak boleh menggagalkan transaksi utama.
         }
     }
 }

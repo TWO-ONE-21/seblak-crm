@@ -29,7 +29,6 @@ class AuthFilter implements FilterInterface
                 ->with('error', 'Silakan login terlebih dahulu untuk melanjutkan.');
         }
 
-        // Validasi status aktif akun secara real-time (memutus akses staff nonaktif seketika)
         $userId = (int) session()->get('user_id');
         $user   = (new UserModel())->select('id, name, role, is_active')->find($userId);
 
@@ -56,7 +55,6 @@ class AuthFilter implements FilterInterface
                 ->with('error', 'Akun Anda telah dinonaktifkan oleh administrator dan sesi Anda telah diputus.');
         }
 
-        // Sinkronkan role terbaru jika terjadi perubahan dari Owner
         if ((string) session()->get('user_role') !== (string) $user['role']) {
             session()->set('user_role', (string) $user['role']);
         }

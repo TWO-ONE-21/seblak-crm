@@ -8,7 +8,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
 {
     public function up()
     {
-        // 1. Perluas tabel users untuk E-CRM (role CS/Sales, tanggal lahir, kategori, pipeline, aktif/nonaktif)
         $this->forge->modifyColumn('users', [
             'role' => [
                 'type'       => 'ENUM',
@@ -54,7 +53,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
             ],
         ]);
 
-        // 2. Perluas store_profiles untuk kontak omnichannel & konfigurasi otomatisasi SMTP
         $this->forge->addColumn('store_profiles', [
             'contact_email' => [
                 'type'       => 'VARCHAR',
@@ -75,7 +73,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
             ],
         ]);
 
-        // 3. Tabel customer_interactions (Jejak Interaksi & Komunikasi Pelanggan)
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -136,7 +133,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
         $this->forge->addForeignKey('staff_id', 'users', 'id', 'SET NULL', 'CASCADE');
         $this->forge->createTable('customer_interactions', true);
 
-        // 4. Tabel complaints (Tiket Komplain Pelanggan terhubung ke users & orders)
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -218,7 +214,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
         $this->forge->addForeignKey('assigned_to', 'users', 'id', 'SET NULL', 'CASCADE');
         $this->forge->createTable('complaints', true);
 
-        // 5. Tabel complaint_replies (Balasan Thread Tiket Komplain)
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -261,7 +256,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
         $this->forge->addForeignKey('sender_id', 'users', 'id', 'SET NULL', 'CASCADE');
         $this->forge->createTable('complaint_replies', true);
 
-        // 6. Tabel omnichannel_messages (Form Kontak, Live Chat, WA, Email, IG Terpadu)
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -337,7 +331,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
         $this->forge->addForeignKey('complaint_id', 'complaints', 'id', 'SET NULL', 'CASCADE');
         $this->forge->createTable('omnichannel_messages', true);
 
-        // 7. Tabel email_logs (Otomatisasi Email & Outbox)
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
@@ -397,7 +390,6 @@ class UpgradeEcrmEnterpriseTables extends Migration
         $this->forge->addForeignKey('order_id', 'orders', 'id', 'SET NULL', 'CASCADE');
         $this->forge->createTable('email_logs', true);
 
-        // 8. Tabel activity_logs (Keamanan Data & Jejak Audit Aktivitas)
         $this->forge->addField([
             'id' => [
                 'type'           => 'INT',
