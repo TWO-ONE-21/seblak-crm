@@ -39,7 +39,7 @@ class StoreProfileModel extends Model
             'smtp_crypto'            => 'tls',
             'smtp_user'              => '',
             'smtp_pass'              => '',
-            'from_email'             => 'halo@seblaknyempil.id',
+            'from_email'             => '',
             'from_name'              => 'Seblak Nyemil Nyempil',
             'last_daily_run'         => null,
         ];

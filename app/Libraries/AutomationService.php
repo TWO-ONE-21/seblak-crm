@@ -23,6 +23,28 @@ class AutomationService
         'manual_test'       => 'Email Langsung Manual',
     ];
 
+    public static function resolveFromEmail(array $cfg): string
+    {
+        $fromEmail = trim((string) ($cfg['from_email'] ?? ''));
+        $smtpUser  = trim((string) ($cfg['smtp_user'] ?? ''));
+        $smtpHost  = strtolower(trim((string) ($cfg['smtp_host'] ?? '')));
+
+        if ($fromEmail === '') {
+            return $smtpUser;
+        }
+
+        if (
+            $smtpUser !== ''
+            && filter_var($smtpUser, FILTER_VALIDATE_EMAIL)
+            && str_contains($smtpHost, 'gmail')
+            && $fromEmail === 'halo@seblaknyempil.id'
+        ) {
+            return $smtpUser;
+        }
+
+        return $fromEmail;
+    }
+
     public function dispatchEmail(
         ?int $userId,
         ?int $orderId,
@@ -60,7 +82,7 @@ class AutomationService
                     'newline'     => "\r\n",
                     'CRLF'        => "\r\n",
                 ]);
-                $fromEmail = ! empty($cfg['from_email']) ? $cfg['from_email'] : $cfg['smtp_user'];
+                $fromEmail = self::resolveFromEmail($cfg);
                 $fromName  = ! empty($cfg['from_name']) ? $cfg['from_name'] : ($store['store_name'] ?? 'Seblak Nyemil Nyempil');
                 $email->setFrom($fromEmail, $fromName);
                 $email->setTo($recipientEmail);
@@ -311,19 +333,33 @@ class AutomationService
             return ['ok' => false, 'message' => 'Profil usaha tidak ditemukan.'];
         }
 
-        $current = $profileModel->getAutomationConfig();
-        $newPass = (string) $request->getPost('smtp_pass');
+        $current  = $profileModel->getAutomationConfig();
+        $smtpHost = trim((string) $request->getPost('smtp_host')) ?: 'smtp.gmail.com';
+        $smtpUser = trim((string) $request->getPost('smtp_user'));
+        $newPass  = trim((string) $request->getPost('smtp_pass'));
+        if ($newPass !== '' && str_contains(strtolower($smtpHost), 'gmail')) {
+            $newPass = str_replace(' ', '', $newPass);
+        }
+
+        $fromEmail = trim((string) $request->getPost('from_email'));
+        if ($fromEmail === 'halo@seblaknyempil.id' && self::resolveFromEmail([
+            'from_email' => $fromEmail,
+            'smtp_user'  => $smtpUser,
+            'smtp_host'  => $smtpHost,
+        ]) === $smtpUser) {
+            $fromEmail = '';
+        }
 
         $newCfg = [
             'enabled'        => (bool) $request->getPost('enabled'),
             'smtp_enabled'   => (bool) $request->getPost('smtp_enabled'),
-            'smtp_host'      => trim((string) $request->getPost('smtp_host')) ?: 'smtp.gmail.com',
+            'smtp_host'      => $smtpHost,
             'smtp_port'      => max(1, (int) ($request->getPost('smtp_port') ?: 587)),
             'smtp_crypto'    => in_array($request->getPost('smtp_crypto'), ['tls', 'ssl', ''], true) ? (string) $request->getPost('smtp_crypto') : 'tls',
-            'smtp_user'      => trim((string) $request->getPost('smtp_user')),
+            'smtp_user'      => $smtpUser,
             'smtp_pass'      => $newPass !== '' ? $newPass : ($current['smtp_pass'] ?? ''),
             'from_name'      => trim((string) $request->getPost('from_name')) ?: 'Seblak Nyemil Nyempil',
-            'from_email'     => trim((string) $request->getPost('from_email')),
+            'from_email'     => $fromEmail,
             'inactive_days'  => max(7, (int) ($request->getPost('inactive_days') ?: 30)),
             'last_daily_run' => $current['last_daily_run'] ?? '',
         ];

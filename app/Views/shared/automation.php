@@ -102,7 +102,7 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
             <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:0.65rem;">
                 <div>
                     <label class="crm-label">SMTP Host</label>
-                    <input type="text" name="smtp_host" value="<?= esc($cfg['smtp_host'] ?? 'smtp.gmail.com') ?>" placeholder="smtp.gmail.com" class="crm-input">
+                    <input type="text" name="smtp_host" value="<?= esc(! empty($cfg['smtp_host']) ? $cfg['smtp_host'] : 'smtp.gmail.com') ?>" placeholder="smtp.gmail.com" class="crm-input">
                 </div>
                 <div>
                     <label class="crm-label">Port</label>
@@ -126,7 +126,13 @@ $idleDays    = (int) ($indicators['inactive_days'] ?? 30);
                     <input type="password" name="smtp_pass" placeholder="Kosongkan jika tidak mengubah" class="crm-input">
                 </div>
             </div>
-            <input type="hidden" name="from_email" value="<?= esc($cfg['from_email'] ?? 'halo@seblaknyempil.id') ?>">
+            <div>
+                <label class="crm-label">Email Pengirim (From Email)</label>
+                <input type="email" name="from_email" value="<?= esc($cfg['from_email'] ?? '') ?>" placeholder="Kosongkan agar otomatis mengikuti SMTP Username" class="crm-input">
+                <small style="display:block; margin-top:0.25rem; font-size:0.76rem; color:var(--text-muted);">
+                    Untuk Gmail SMTP, kosongkan atau samakan dengan akun Gmail pada SMTP Username.
+                </small>
+            </div>
             <div>
                 <button type="submit" class="btn-crm btn-crm-primary">Simpan Pengaturan Email</button>
             </div>
